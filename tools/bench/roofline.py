@@ -130,6 +130,8 @@ def path_accounting(row,phase):
                     "nemo_stage_loan_refused_phase","nemo_stage_loan_refused_geometry","nemo_stage_loan_refused_capacity",
                     "nemo_stage_loan_refused_resource","nemo_stage_loan_requested_bytes","nemo_stage_loan_reserved_slots",
                     "nemo_stage_loan_total_slots","nemo_stage_loan_stride_bytes","nemo_residual_stage_loan_rows",
+                    "nemo_tiered_residual_reads","nemo_tiered_residual_rows","nemo_tiered_residual_avoided_bytes",
+                    "nemo_host_window_reads","nemo_host_window_pinned_bytes","nemo_host_window_pageable_bytes",
                     "nemo_basin_flash_calls","nemo_basin_flash_fallbacks"):
             out[key]=integer(key)
     else:

@@ -13,7 +13,7 @@ import matrix_placement
 SCHEMA="hyperstrata.native-matrix.v1"
 PP=(512,2048,8192,32768)
 TG=(256,1024,2048)
-INFO={'context','expert_slots','experts','expert_cache_mib','reserve_mib','vram_used_mib','vram_free_mib','pool_workers','batch_slots','stage_fit','moe_agg','bin_tok','target_argmax_requested','target_argmax_supported','placement_fnv','placement_ready','placement_pending','hyper_perf_schema','perf400_abi'}
+INFO={'context','prompt_batch','expert_slots','experts','expert_cache_mib','reserve_mib','vram_used_mib','vram_free_mib','pool_workers','batch_slots','stage_fit','moe_agg','bin_tok','target_argmax_requested','target_argmax_supported','placement_fnv','placement_ready','placement_pending','hyper_perf_schema','perf400_abi'}
 # Stable redacted diagnostic classes. Native stderr may include paths, model
 # inputs or credentials; never serialize it or an arbitrary exception string.
 FAILURE_PATTERNS=(
@@ -65,6 +65,7 @@ def failure_details(err,phase,service=None):
 # counter as a successful no-op. Decode phase may legitimately be invalid.
 REQUIRED_PREFILL_HP=('hp_v','hp_prompt_ms','hp_decode_valid','hp_pre_read_rows',
     'hp_pre_mxfp4_tile96_calls','hp_pre_nemo_basin_scratch_alloc_bytes',
+    'hp_pre_nemo_tiered_residual_reads','hp_pre_nemo_host_window_reads',
     'hp_pre_nemo_partial_residual_reads','hp_pre_nemo_residual_stage_loan_bytes',
     'hp_pre_nemo_stage_loan_attempts','hp_pre_nemo_stage_loan_admitted',
     'hp_pre_nemo_stage_loan_refused_capacity','hp_pre_nemo_stage_loan_total_slots',
@@ -73,7 +74,8 @@ REQUIRED_PREFILL_HP=('hp_v','hp_prompt_ms','hp_decode_valid','hp_pre_read_rows',
     'hp_hsd_tape_bytes','hp_hsd_dense_cap','hp_hsd_dense_run_rows','hp_hsd_dense_run_replayed_rows',
     'hp_hsd_dense_attn_rows','hp_hsd_dense_run_bytes','hp_hsd_fast_verify_picks','hp_hsd_fast_draft_picks',
     'hp_hsd_dense_attn_scratch_bytes','hp_hsd_flexible_rounds','hp_hsd_flexible_rows','hp_hsd_flexible_kept_rows','hp_hsd_wide_reprices',
-    'hp_pre_hms_elastic_saved_d2h_bytes',
+    'hp_hsd_context_queries','hp_hsd_context_rounds','hp_hsd_context_offered','hp_hsd_context_accepted','hp_hsd_context_kept',
+    'hp_pre_target_argmax_sharded_picks','hp_pre_hms_elastic_saved_d2h_bytes',
     'hp_pre_hms_elastic_trades','hp_pre_hms_prompt_seed_reads','hp_pre_hms_prompt_seed_completed',
     'hp_pre_hms_duplex_trades','hp_pre_hms_duplex_bytes','hp_pre_nemo_cpu_pair_routes',
     'hp_pre_nemo_group_local_groups','hp_pre_worker_hybrid_batches','hp_pre_mxfp4_half_stage_calls',
@@ -88,8 +90,8 @@ def require_done_schema(row):
     invalid=[k for k in REQUIRED_PREFILL_HP if k!='hp_prompt_ms' and (type(hp.get(k)) is not int or hp[k]<0)]
     if invalid:raise ValueError('current native DONE schema malformed required counters: '+', '.join(invalid))
     if hp.get('hp_decode_valid')==1:
-        missing=[k for k in ('hp_dec_mxfp4_tile96_calls','hp_dec_nemo_partial_residual_reads',
-                 'hp_dec_nemo_stage_loan_attempts','hp_dec_nemo_gdp_gateprep_calls','hp_dec_nemo_basin_qpack_calls',
+        missing=[k for k in ('hp_dec_target_argmax_sharded_picks','hp_dec_mxfp4_tile96_calls','hp_dec_nemo_partial_residual_reads',
+                 'hp_dec_nemo_tiered_residual_reads','hp_dec_nemo_host_window_reads','hp_dec_nemo_stage_loan_attempts','hp_dec_nemo_gdp_gateprep_calls','hp_dec_nemo_basin_qpack_calls',
                  'hp_dec_hms_elastic_trades','hp_dec_hms_prompt_seed_completed','hp_dec_hms_duplex_trades',
                  'hp_dec_nemo_cpu_pair_routes','hp_dec_nemo_group_local_groups','hp_dec_worker_hybrid_batches',
                  'hp_dec_mxfp4_half_stage_calls','hp_dec_mxfp4_decode_fused_up_calls',
@@ -469,6 +471,23 @@ def gpu_bus(index):
     raw=hat.command([smi,'-i',str(index),'--query-gpu=pci.bus_id','--format=csv,noheader,nounits']) if smi else None
     return normalize_pci(raw)
 
+def _image_path(pid):
+    # A CLI host and the inference worker can both be named hyperstrata.exe.
+    # An unqueryable PID is not assumed to be safe; only the exact root CLI is excluded.
+    import ctypes
+    from ctypes import wintypes
+    api=ctypes.WinDLL('kernel32',use_last_error=True)
+    api.OpenProcess.argtypes=[wintypes.DWORD,wintypes.BOOL,wintypes.DWORD];api.OpenProcess.restype=wintypes.HANDLE
+    api.QueryFullProcessImageNameW.argtypes=[wintypes.HANDLE,wintypes.DWORD,wintypes.LPWSTR,ctypes.POINTER(wintypes.DWORD)]
+    api.QueryFullProcessImageNameW.restype=wintypes.BOOL
+    api.CloseHandle.argtypes=[wintypes.HANDLE];api.CloseHandle.restype=wintypes.BOOL
+    h=api.OpenProcess(0x1000,False,pid)
+    if not h:return None
+    try:
+        cap=wintypes.DWORD(32768);buf=ctypes.create_unicode_buffer(cap.value)
+        return Path(buf.value).resolve() if api.QueryFullProcessImageNameW(h,0,buf,ctypes.byref(cap)) else None
+    finally:api.CloseHandle(h)
+
 def guard(cfgs,exes):
     # Prevent a second 95B copy racing the user's service, including manual nonstandard ports.
     for port in {8080,*[int(c.get('port') or 8080) for c in cfgs]}:
@@ -478,9 +497,13 @@ def guard(cfgs,exes):
             if s.connect_ex(('127.0.0.1',port))==0:raise ValueError(f'close the existing server on port {port} first; no process was stopped')
     if os.name=='nt':
         r=subprocess.run(['tasklist','/FO','CSV','/NH'],capture_output=True,check=True,timeout=20)
-        names={row[0].lower() for row in csv.reader(r.stdout.decode(errors='replace').splitlines()) if row}
+        rows=list(csv.reader(r.stdout.decode(errors='replace').splitlines()))
         possible={Path(x).name.lower() for x in exes}|{Path(c['exe']).name.lower() for c in cfgs if c.get('exe')}
-        if names & possible:raise ValueError('close the existing engine first; no process was stopped')
+        for row in rows:
+            if row and row[0].lower() in possible:
+                if (row[0].lower()=='hyperstrata.exe' and len(row)>1 and row[1].isdigit() and
+                    _image_path(int(row[1]))==(ROOT/'hyperstrata.exe').resolve()):continue
+                raise ValueError('close the existing engine first; no process was stopped')
 def shape(cfg,path):
     cwd=ab.local_path(cfg.get('cwd') or path.parent,path.parent)
     from strata_control import user_args
@@ -688,6 +711,8 @@ def parser_args(p):
     p.add_argument('--same-binary-control',action='store_true',help='diagnostic only: run baseline config with the exact B executable as A, isolating opt-in flags; never qualify')
     p.add_argument('--focus',action='append',choices=('short-19','short-62','boundary-65',*(f'pp-{n}' for n in PP),*(f'tg-{n}' for n in TG)),default=[],help='diagnostic subset of warm cases (startup/prefix retained); original full corpus IDs but different placement history; no qualification')
     p.add_argument('--fixed-placement-from',type=Path,help='diagnostic ONLY: freeze both arms at minimum observed initial capacity from a completed matching local A/B; no winner is eligible')
+    p.add_argument('--context-sweep',action='store_true',help='owner-run full matrix: additionally measure 1/4/8/16/32/64/70/128/256 Ki fresh inputs only if context leaves room for output; large cases can take hours')
+    p.add_argument('--baseline-only',action='store_true',help='sequential calibration of only the installed current engine; no candidate or winner')
     p.add_argument('--tune',action='store_true',help='try isolated scheduling/kernel hypotheses; never changes active configs')
     p.add_argument('--prompt-variant',type=int,choices=(0,1,2),default=0,help='alternate matched synthetic corpus if the model reaches EOS early')
     p.add_argument('--save-winner',type=Path,help='only with --full: write one NEW config for the winner, or original upstream baseline on regression; never auto-start it')
@@ -708,6 +733,11 @@ def run(opt):
     if opt.include_131k and not opt.full:raise ValueError('--include-131k needs --full and adequate free memory')
     fixed_from=getattr(opt,'fixed_placement_from',None)
     same_binary=getattr(opt,'same_binary_control',False)
+    one=getattr(opt,'baseline_only',False)
+    if one:
+        if opt.candidate_config or opt.baseline_exe or opt.tune or opt.save_winner or fixed_from:
+            raise ValueError('baseline-only accepts no comparison, saved winner or frozen placement')
+        same_binary=True
     focus=getattr(opt,'focus',[]) or []
     if len(set(focus))!=len(focus):raise ValueError('duplicate focused workload')
     diagnostic=bool(fixed_from or same_binary or focus)
@@ -736,7 +766,7 @@ def run(opt):
     cwd=ab.local_path(base.get('cwd') or source.parent,source.parent)
     new=h.native('hyperstrata',opt.exe).resolve()
     if same_binary:
-        if opt.baseline_exe or not opt.candidate_config:raise ValueError('same-binary control uses A original config, B explicit --candidate-config and the new executable; no --baseline-exe')
+        if opt.baseline_exe or (not opt.candidate_config and not one):raise ValueError('same-binary control uses A original config, B explicit --candidate-config and the new executable; no --baseline-exe')
         orig=new
     else:orig=ab.local_path(opt.baseline_exe or base['exe'],cwd)
     from strata_control import user_args
@@ -756,7 +786,7 @@ def run(opt):
     with ExitStack() as stack:
         stack.enter_context(measurement_lease())
         specs={'A':(source,orig)}
-        candidates=[p.resolve() for p in opt.candidate_config] or [source]
+        candidates=[] if one else ([p.resolve() for p in opt.candidate_config] or [source])
         if opt.tune:
             if not Path(base.get('cwd') or '').is_absolute():raise ValueError('--tune requires an explicit absolute native cwd to isolate temporary configs without rebasing inputs')
             # Generated trial configs are explicit and repeatable. Save only winning schedule knobs in report.
@@ -800,7 +830,7 @@ def run(opt):
                 if not opt.full:raise ValueError("wide8 candidate needs --full and actual wide row activity")
             if feature_enabled(c.get("env") or {},"nemo-idx-bitonic") and (c.get("basinkv") is True or any(t.split("=",1)[0] in ("--basinkv","--kv-sparse") for t in effective_c)):
                 raise ValueError("nemo-idx-bitonic cannot execute on BasinKV; remove the inactive selector flag")
-            if any(feature_enabled(c.get('env') or {},name) for name in ('prefill-resident-residual','nemo-idx-bitonic','prefill-partial-residual','prefill-residual-stage-loan','basin-scratch-compact','prefill-basin-qpack','prefill-basin-flash')) and not opt.full:
+            if any(feature_enabled(c.get('env') or {},name) for name in ('prefill-resident-residual','nemo-idx-bitonic','prefill-partial-residual','prefill-residual-stage-loan','prefill-windowed-spill','basin-scratch-compact','prefill-basin-qpack','prefill-basin-flash')) and not opt.full:
                 raise ValueError('residual/bitonic long-prefill experiments require --full; 2048-row quick matrix cannot activate them')
             if c.get('drafting') not in (None,'off','mtp') or c.get('mtp') not in (None,False,True):
                 raise ValueError('unsupported candidate drafting policy')
@@ -843,6 +873,15 @@ def run(opt):
         if not pci:raise ValueError('cannot confirm selected NVIDIA PCI bus identity')
         corpus=Corpus(Tokenizer.from_dir(cshape['tokenizer']),opt.prompt_variant)
         canonical=matrix_cases(opt.full or bool(focus),opt.include_131k)
+        sweep_omitted=[]
+        if getattr(opt,'context_sweep',False):
+            if not opt.full or opt.save_winner or focus:
+                raise ValueError('--context-sweep requires --full, no focus and no auto-save')
+            requested=set(PP)|{n*1024 for n in (1,4,8,16,32,64,70,128,256)}
+            budget=int(cshape['ctx'])
+            sweep_omitted=sorted(n for n in requested if n+8>budget)
+            canonical=[v for v in canonical if not v[0].startswith('pp-') and v[1]+v[2]<=budget]
+            canonical.extend((f'pp-{n}',n,8) for n in sorted(requested) if n+8<=budget)
         shape_by_case={label:(ci,n,k) for ci,(label,n,k) in enumerate(canonical,2)}
         shapes=[(label,n,k) for label,n,k in canonical if not focus or label in focus]
         todo=[('startup-62',62,16),*shapes,('prefix-512',512,16)]
@@ -880,6 +919,10 @@ def run(opt):
             report['fixed_placement_note']='Separate diagnostic. Changes native cache selection/freezing and swap behavior. Not production throughput; fresh memory pressure may differ.'
         from hyper_qualification import environment_hash
         report['env_sha256']=environment_hash()
+        if getattr(opt,'context_sweep',False):
+            report['context_sweep']=True;report['skipped']=[f'pp-{n} plus output exceeds configured context' for n in sweep_omitted]
+        report['planned_timed_requests']=len(todo)*opt.repeats*len(specs)
+        if one:report['baseline_only']=True
         if same_binary:report['diagnostic_same_binary_control']=True
         if focus:report['diagnostic_focus']=list(focus)
         if diagnostic:report['diagnostic_note']='Same-binary/fixed/focused measurements isolate selected conditions and may alter cache history; never an absolute qualification.'
@@ -973,7 +1016,7 @@ def run(opt):
         quality={};quality_errors={}
         for arm,spec in specs.items():
             if arm in report['arms_failed']:continue
-            try:quality[arm]=numeric_probe(spec,corpus,opt.timeout,opt.full,arm!='A',fixed_slots)
+            try:quality[arm]=numeric_probe(spec,corpus,opt.timeout,opt.full,arm!='A' or same_binary,fixed_slots)
             except (OSError,ValueError,RuntimeError,subprocess.SubprocessError) as e:
                 print(f'{arm}: numerical probe unavailable ({type(e).__name__}): {e}',file=sys.stderr)
                 quality_errors[arm]=failure_details(e,'probability_probe')
@@ -1018,7 +1061,9 @@ def run(opt):
                 raise ValueError('winner inputs changed; no config written')
             with opt.save_winner.open('x',encoding='utf-8') as f:json.dump(cfg,f,indent=2,ensure_ascii=False);f.write('\n')
             report['saved_native_trial']={'name':opt.save_winner.name,'sha256':ab.sha_file(opt.save_winner),'source_arm':chosen_arm,'active':False}
-        save();print('Native selection:',report['selection'],'; report:',dest);return (0 if all(not d['issues'] for d in report['decisions'].values()) else 2) if diagnostic else (0 if cand else 2)
+        save();print('Native selection:',report['selection'],'; report:',dest)
+        if one:return 0 if not quality_errors and 'A' in quality and len(quality['A'][0])==4 else 2
+        return (0 if all(not d['issues'] for d in report['decisions'].values()) else 2) if diagnostic else (0 if cand else 2)
 if __name__=='__main__':
     p=argparse.ArgumentParser(description=__doc__);parser_args(p)
     try:sys.exit(run(p.parse_args()))
