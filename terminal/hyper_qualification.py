@@ -20,7 +20,7 @@ def signature(o):
 def environment_hash():
     # Digest model/runtime-affecting knobs only. Never put their potentially private values in JSON.
     keys=('CUDA_','NVIDIA_','GGML_','OMP_','MKL_','HIP_','ROCR_','STRATA_','HYPERSTRATA_','HYPER_HMS_','HYPER_MXFP4_','HYPER_NEMO_','HYPER_CPU_','HYPER_HEP_','OPENBLAS_','KMP_')
-    ignored={'STRATA_API_KEY','STRATA_TELEMETRY_KEY','STRATA_OWNER_ATTEST_KEY','HYPERSTRATA_CONFIG','HYPERSTRATA_EXE','HYPERSTRATA_PYTHON','HYPERSTRATA_INSPECTOR','HYPERSTRATA_QUANTIZER','HYPERSTRATA_GPU_PROBE'}
+    ignored={'HYPERSTRATA_TUNE_RUN_ID','STRATA_API_KEY','STRATA_TELEMETRY_KEY','STRATA_OWNER_ATTEST_KEY','HYPERSTRATA_CONFIG','HYPERSTRATA_EXE','HYPERSTRATA_PYTHON','HYPERSTRATA_INSPECTOR','HYPERSTRATA_QUANTIZER','HYPERSTRATA_GPU_PROBE'}
     return signature({k:v for k,v in os.environ.items() if k.startswith(keys) and k not in ignored})
 
 def bind(bench,root,path,exe):

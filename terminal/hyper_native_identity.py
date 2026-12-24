@@ -14,10 +14,10 @@ from pathlib import Path
 import subprocess
 
 ROOT = Path(__file__).resolve().parents[1]
-PERF_SCHEMA = 109
+PERF_SCHEMA = 110
 RECEIPT_SCHEMA = 'hyperstrata-native-build-v1'
 PROBE_SCHEMA = 'hyperstrata.native.build.v1'
-PERF400_ABI=19
+PERF400_ABI=20
 
 
 def product_version():
