@@ -41,6 +41,17 @@ Rather than launching a collection of unrelated inference engines, HyperStrata d
 
 ## Quick start
 
+### Git source checkout
+
+This development branch is a source snapshot, **not a published GitHub Release**. It does not contain model weights, a bundled Python installation, or the compiled Windows CUDA worker. For a reproducible Git checkout, disable automatic line-ending conversion while cloning:
+
+```powershell
+git -c core.autocrlf=false clone --branch dev/crimson-0.1.11 https://github.com/Pozit1vchic/HyperStrata.git
+Set-Location HyperStrata
+```
+
+The Git source manifest describes this checkout, including the repository's explicit line-ending attributes. A separate developer kit has its own manifest and build receipts. Never mix native build receipts between the two layouts. Follow the build instructions below using a working local Python environment.
+
 ### 1. Prepare a Windows installation
 
 Extract the complete matching developer kit into its own directory, for example `D:\HyperStrata`. Keep your existing model directory and any working inference installation intact.
