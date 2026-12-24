@@ -454,7 +454,7 @@ private:
     void open() {
 #ifdef _WIN32
 #ifdef HYPER_DENSE_UTF8_PATHS
-        HANDLE h = CreateFileW(std::filesystem::u8path(path_).c_str(), GENERIC_READ, FILE_SHARE_READ, nullptr, OPEN_EXISTING,
+        HANDLE h = CreateFileW(dense_utf8_path(path_).c_str(), GENERIC_READ, FILE_SHARE_READ, nullptr, OPEN_EXISTING,
                                FILE_ATTRIBUTE_NORMAL, nullptr);
 #else
         HANDLE h = CreateFileA(path_.c_str(), GENERIC_READ, FILE_SHARE_READ, nullptr, OPEN_EXISTING,
