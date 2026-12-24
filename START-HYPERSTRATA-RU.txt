@@ -1,3 +1,40 @@
+HYPERSTRATA 0.1.11-dev — PERFORMANCE, INTELLIGENCE & VISUAL IDENTITY
+Основа: 0.1.10-dev + оба Windows hotfix.
+
+Для готового Windows developer kit: распакуй весь архив. Для NemoChonk
+CUDA один раз собери на своём ПК, используя уже установленный CUDA/MSVC:
+  cd D:\HyperStrata
+  $env:HYPERSTRATA_PYTHON='D:\PolyStrata-890\terminal\.venv\Scripts\python.exe'
+  $env:HYPER_BUILD_DIR='D:\HyperStrata\build-cuda-fresh'
+  .\BUILD-HYPERSTRATA.bat 6 --scope runtime
+
+Если скачан только source overlay вместо developer kit, используй .\hyperstrata.cmd
+(вместо .\hyperstrata.exe). После успешной сборки оба варианта доступны.
+Старые OBJ не удаляются вслепую, текущая версия и SHA проверяются.
+
+  .\hyperstrata.cmd setup --models-dir 'D:\models' --config-dir 'D:\PolyStrata-890\terminal'
+  .\hyperstrata.cmd serve --preset nemo --vision-mode cpu --open-console
+
+Если профиль nemo не сохранён: .\hyperstrata.cmd profile-save nemo --config 'D:\PolyStrata-890\terminal\strata-nemochonk-heretic.json'
+
+НОВЫЙ AUTO-TUNE: команда запускается только по твоему явному запросу.
+Закрой работающий inference, не запускай другой GPU-бенчмарк одновременно.
+  .\hyperstrata.cmd tune --quick --config 'D:\PolyStrata-890\terminal\strata-nemochonk-heretic.json' --budget 1800
+  .\hyperstrata.cmd tune --status
+  .\hyperstrata.cmd tune --cancel
+Бюджет в секундах, не гарантированное время завершения.
+При желании долгого поиска: --full --budget 10800, --context-sweep отдельно.
+Из трёх стратегий может остаться меньше или ноль: скорость/качество должны быть доказаны.
+Выбор только измеренной стратегии с явным --select ID. Старый config не изменяется.
+Через Console Auto-Tune: сначала выгрузи модель, затем подтверди запуск.
+Нет автоматического бенчмарка при обычном запуске.
+
+Документы: docs/hyperstrata/INTELLIGENCE-0.1.11-RU.md, BASELINE-0.1.11-RU.md,
+docs/EXTREME-PREFILL-021-RU.md и docs/hyperstrata/research/DECODE-021-CONTEXT-AND-SHARDS-RU.md.
+Цель 400 decode и 10000 fresh prefill не подтверждена; тесты владельца.
+
+Далее — сохранённая инструкция 0.1.10 и Extreme для расширенных A/B команд.
+
 HYPERSTRATA 0.1.10-dev — RUNTIME & COMPATIBILITY OVERHAUL
 Windows x64, готовые оболочки EXE и отдельный экспериментальный CPU runtime.
 Для NemoChonk 95B на RTX 5070 требуется собственная сборка CUDA/MSVC:
