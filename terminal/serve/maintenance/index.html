@@ -1,0 +1,23 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="color-scheme" content="dark"><meta name="referrer" content="no-referrer"><meta name="theme-color" content="#121212"><title>Auto-Tune · HyperStrata</title><link rel="icon" href="/hyperstrata.ico"><link rel="stylesheet" href="/style.css"><script defer src="/ui.js"></script></head>
+<body><header class="topbar"><div class="brand"><img src="/hyperstrata.ico" alt="" width="44" height="44"><strong>HyperStrata</strong></div><div class="section-title">04 &nbsp; / &nbsp; Auto-Tune</div><div class="options"><label for="lang" data-i="language">Language</label><select id="lang"><option value="en">English</option><option value="ru">Русский</option></select><button id="motion" type="button" aria-pressed="true" data-i="motion">Motion</button></div></header>
+<main><header class="mast"><div><div class="eyebrow"><i></i><span data-i="local">LOCAL MAINTENANCE</span></div><h1 data-i="heading">Auto-Tune</h1></div><p class="intro" data-i="intro">The inference server yields its GPU to this measurement. This page observes the tuner; opening it never starts a benchmark.</p></header>
+<section class="hero">
+ <div class="phase-copy"><div id="step" class="step-index">— / 09</div><h2 id="stage">—</h2><p id="message" aria-live="polite"></p><div class="counts" id="counts"></div><progress id="progress" max="1" hidden aria-label="Progress"></progress><p id="connection" role="status"></p><div class="actions"><button type="button" id="cancel" hidden data-i="cancel">Cancel measurement</button><a id="back" hidden rel="noreferrer" data-i="back">Return to Console →</a></div></div>
+ <figure class="object-frame"><div class="orbit"><svg viewBox="0 0 220 220" aria-hidden="true"><circle class="edge" cx="110" cy="110" r="103"/><circle class="ticks" cx="110" cy="110" r="100" pathLength="60" stroke-dasharray=".1 .9"/><circle class="inner" cx="110" cy="110" r="89"/><circle id="orbit-progress" cx="110" cy="110" r="103" pathLength="100" stroke-dasharray="0 100" transform="rotate(-90 110 110)" hidden/></svg>
+  <span id="star" class="sigil" data-state="waiting" aria-hidden="true"><span class="original"></span><span class="light-rig">
+   <span class="sector q0"><span class="shade"></span><span class="packet pa"></span><span class="packet pb"></span><span class="packet pc"></span></span>
+   <span class="sector q1"><span class="shade"></span><span class="packet pa"></span><span class="packet pb"></span><span class="packet pc"></span></span>
+   <span class="sector q2"><span class="shade"></span><span class="packet pa"></span><span class="packet pb"></span><span class="packet pc"></span></span>
+   <span class="sector q3"><span class="shade"></span><span class="packet pa"></span><span class="packet pb"></span><span class="packet pc"></span></span>
+   <span class="heart"></span></span>
+  </span>
+ </div><figcaption><i></i><span id="star-caption">—</span></figcaption></figure>
+ <section class="phase-list"><h3 class="eyebrow" data-i="observed">Stages</h3><ol id="phases"></ol><p id="nohistory" data-i="waiting">Waiting for the local tuner.</p></section>
+</section>
+<section class="measurements"><header class="measurement-head"><div><h2 data-i="measured">Measurements</h2><p data-i="scope">Only actual measurements from this run. Alternatives require independent confirmation.</p></div><small id="evidence-count"></small></header>
+ <div class="reading-grid"><dl id="readings"></dl><p id="nodata" data-i="unmeasured">No measurements reported yet.</p></div>
+ <div class="compare-wrap" id="compare-wrap" hidden><table><thead><tr><th data-i="strategy">Strategy</th><th>Decode · tok/s</th><th>Prefill · tok/s</th><th data-i="gain">Gain · Decode / Prefill</th><th>TTFT · ms</th><th>VRAM / RAM</th><th data-i="status">Status</th></tr></thead><tbody id="comparison"></tbody></table></div>
+</section>
+<noscript>Enable JavaScript to see the local measurement progress.</noscript></main><footer><span>HYPERSTRATA / AUTO-TUNE</span><span data-i="footer">Local measurement monitor</span></footer>
+</body></html>
