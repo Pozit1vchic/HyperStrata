@@ -1,0 +1,136 @@
+HYPERSTRATA 0.1.10-dev — RUNTIME & COMPATIBILITY OVERHAUL
+Windows x64, готовые оболочки EXE и отдельный экспериментальный CPU runtime.
+Для NemoChonk 95B на RTX 5070 требуется собственная сборка CUDA/MSVC:
+в Linux-среде Windows CUDA EXE не собирается. Не путать готовые EXE оболочек с CUDA engine.
+
+БЫСТРЫЙ СТАРТ (Windows developer kit):
+  1. Закрой предыдущий сервер, распакуй в D:\HyperStrata. Не заменяй D:\PolyStrata-890.
+  2. .\hyperstrata.exe setup --models-dir 'D:\models' --config-dir 'D:\PolyStrata-890\terminal'
+  3. .\hyperstrata.exe models
+  4. Для личного NemoChonk, один раз собрать CUDA:
+     $env:HYPERSTRATA_PYTHON='D:\PolyStrata-890\terminal\.venv\Scripts\python.exe'; .\BUILD-HYPERSTRATA.bat 6 --scope runtime
+  5. .\hyperstrata.exe profile-save nemo --config 'D:\PolyStrata-890\terminal\strata-nemochonk-heretic.json'
+  6. .\hyperstrata.exe serve --preset nemo --vision-mode cpu --open-console
+     .\hyperstrata.exe stop --port 8080
+  CPU-совместимые GGUF: .\hyperstrata.exe run 'D:\models\model.gguf'
+  Launcher: hyperstrata-launcher.exe. Для CPU используется отдельный text-completion интерфейс.
+  Все четыре оболочки вызывают собственный runtime; Node для Console не нужен.
+  Полный CUDA portable после установки хост-пакета и локальной сборки:
+     .\BUILD-WINDOWS-PORTABLE.bat
+  Документы: docs/hyperstrata/CLI-QUICK-RU.md, INTELLIGENT-SETUP-RU.md, MODEL-LOADER-RU.md.
+  Ни регрессии, ни достижение 400/10000 на твоём ПК не подтверждены: тесты запускаешь ты.
+
+Ниже — сохранённая инструкция по измерению Extreme и расширенному запуску.
+
+Windows x64 / RTX 5070 SM120 / NemoChonk 95B MXFP4_MOE
+
+1. Закрой предыдущий сервер (Ctrl+C). Обновляй отдельную D:\HyperStrata, не D:\PolyStrata-890.
+   Исходные GGUF, mmproj, tokenizer, venv, экспертный seed/profile и старый JSON не удаляются.
+   После overlay исходные файлы должны совпадать с release manifest.
+
+2. Сборка для текущего NemoChonk + CPU Pixtral, из PowerShell:
+
+   cd D:\HyperStrata; $env:HYPERSTRATA_PYTHON='D:\PolyStrata-890\terminal\.venv\Scripts\python.exe'; $env:CUDA_PATH='C:\Program Files\NVIDIA GPU Computing Toolkit\CUDA\v12.9'; $env:PATH="$($env:CUDA_PATH)\bin;$env:PATH"; if(Test-Path '.\build-cuda-fresh\CMakeCache.txt'){$env:HYPER_BUILD_DIR='D:\HyperStrata\build-cuda-fresh'}; & .\BUILD-HYPERSTRATA.bat 6 --scope runtime
+
+   --scope runtime строит inference EXE + CPU vision (+ host helpers); для дополнительных нативных
+   утилит и CUDA vision используй обычную .\BUILD-HYPERSTRATA.bat 6 --scope full.
+   Первый build с новой content-binding схемой может потребовать полной перекомпиляции:
+   это предотвращает запуск старых .obj после ZIP overlay, затем Ninja собирает только нужное.
+   Сборка не открывает модель и не запускает benchmark. При отсутствии места на C: можно задать
+   $env:HYPER_CUDA_TEMP='D:\HyperStrata\cuda-temp'. Логи в build-logs.
+   Не удаляй старый build cache вслепую. Должен быть успешный новый BUILD.json в terminal\engine-hyper.
+   Перед каждым native matrix/serve выполняется быстрая проверка текущего бинарника и его схемы без модели.
+
+3. Обычный no-MTP запуск (vision CPU):
+
+   .\hyperstrata.cmd serve --config 'D:\PolyStrata-890\terminal\strata-nemochonk-heretic.json' --vision-mode cpu --port 8080
+
+   HyperStrata Console: http://127.0.0.1:8080
+   OpenAI: http://127.0.0.1:8080/v1
+   Anthropic base: http://127.0.0.1:8080 (Messages API /v1/messages).
+   --no-console отключает новый интерфейс, не API. Отдельный веб-сервер/Node.js не нужны.
+   --lazy открывает API/панель без немедленной загрузки весов; первый запрос всё равно грузит модель.
+   Экспериментальный native startup coalescing: $env:HYPER_HMS_STARTUP_COALESCE='1' (только Windows Nemo/no-draft).
+   Проверять отдельно: см. docs/hyperstrata/BUILD-STARTUP-0.1.8-RU.md.
+   Доступные генеративные модальности определяются backend, не фиктивными кнопками.
+   Обычный текущий Nemo Pixtral использует CPU для изображений.
+
+4. Локальные клиенты (другое окно PowerShell из D:\HyperStrata после READY):
+
+   .\hyperstrata.cmd client codex --port 8080
+   .\hyperstrata.cmd client claude-code --port 8080
+
+   Нужен уже установленный соответствующий CLI. Глобальные настройки пользователя не перезаписываются. Подробности и ограничения: docs/hyperstrata/CLIENT-INTEGRATION-RU.md.
+   Для ручного импорта можно получить конфигурацию без секретов:
+   .\hyperstrata.cmd connect codex --port 8080
+   .\hyperstrata.cmd connect claude-code --port 8080
+   .\hyperstrata.cmd connect openai --port 8080
+
+   Если локальный сервер требует собственный API key, укажи HYPERSTRATA_API_KEY в этой оболочке.
+   Это НЕ ключ OpenAI/Anthropic cloud. CLI проверяет локальную модель, контекст и dialect.
+
+5. Prefill diagnostic (закрыть сервер; исходный конфиг не менять). Короткий A/B same binary,
+   8192 и 32768, чтобы сначала доказать фактическое включение 32K loan:
+
+   $base='D:\PolyStrata-890\terminal\strata-nemochonk-heretic.json'; $trial=Join-Path $PWD ('loan-'+(Get-Date -Format 'yyyyMMdd-HHmmss')+'.json'); .\hyperstrata.cmd perf400-candidate --config $base --output $trial --enable prefill-compact-scratch --enable prefill-resident-residual --enable prefill-residual-stage-loan; if($LASTEXITCODE -eq 0){ .\hyperstrata.cmd perf-matrix --config $base --candidate-config $trial --full --same-binary-control --focus pp-8192 --focus pp-32768 --pcie-link-samples }
+
+   Если diagnostic показывает настоящий рабочий путь, запускай такой же candidate full (без focus и same-binary-control):
+   .\hyperstrata.cmd perf-matrix --config $base --candidate-config $trial --full --pcie-link-samples
+
+6. Отдельный HSD8 diagnostic; исходный VMM pool сохраняется:
+
+   $base='D:\PolyStrata-890\terminal\strata-nemochonk-heretic.json'; $trial=Join-Path $PWD ('hsd8-'+(Get-Date -Format 'yyyyMMdd-HHmmss')+'.json'); .\hyperstrata.cmd perf400-candidate --config $base --output $trial --enable hsd-batch --enable verify-rows --enable hsd-dense-checkpoint --enable hsd-wide8 --enable hsd-draft-id; if($LASTEXITCODE -eq 0){ .\hyperstrata.cmd perf-matrix --config $base --candidate-config $trial --full --same-binary-control --focus tg-256 --focus tg-1024 --pcie-link-samples }
+
+   Сохрани новый JSON, включая причину отказа, если trial не добирается до READY. Не активировать все
+   экспериментальные параметры одновременно. HSD8 F32 tape — отдельная opt-in ветка, без снижения precision: добавь --enable hsd-tape
+   к НОВОМУ candidate с теми же HSD8 dependencies. Сравни отдельно, не переписывай существующий trial.
+   P0: prefill-gdp-gateprep и prefill-basin-qpack — отдельные no-draft кандидаты, исследовать
+   по одному; см. docs/hyperstrata/research/REAL-AB-STRATA-4.md.
+
+7. ПОЛНЫЙ A/B без диагностических ограничений требуется для 400/10000; synthetic IDs/work и реальные
+   native counters должны совпасть. Тесты, модель и бенчмарки запускает владелец, не разработчик.
+   400/10000 НЕ подтверждены, новая версия — кандидат. Подробнее:
+   docs/hyperstrata/REAL-AB-0.1.8-RU.md.
+
+8. Extreme 0.1.9: отдельный owner-run helper, запускающий реальный native matrix.
+   Сам скрипт не устанавливает ничего и не запускается при сборке. Из корня D:\HyperStrata,
+   после сборки и закрытия сервера, в PowerShell:
+
+   .\MEASURE-EXTREME.ps1 -Scenario prefill
+   .\MEASURE-EXTREME.ps1 -Scenario decode
+
+   Первый: no-draft loan как прежний проблемный путь. Второй: HSD8 + F32 tape + dense-run;
+   сравнение на том же binary с полным набором выбранных focused cases, diagnostic ONLY.
+   JSON и созданные candidate configs сохраняются в extreme-reports, оригинал неизменён.
+   По одному отдельному кандидату:
+   .\MEASURE-EXTREME.ps1 -Scenario prefill -Feature @('prefill-basin-flash')
+   .\MEASURE-EXTREME.ps1 -Scenario prefill -Feature @('prefill-pipeline','prefill-sparse-latent')
+   .\MEASURE-EXTREME.ps1 -Scenario prefill -Feature @('mxfp4-k128-stage')
+   .\MEASURE-EXTREME.ps1 -Scenario decode -Feature @('mxfp4-decode-fused-up')
+   .\MEASURE-EXTREME.ps1 -Scenario decode -Feature @('elastic-mirror')
+   .\MEASURE-EXTREME.ps1 -Scenario decode -Feature @('prompt-seed')
+   .\MEASURE-EXTREME.ps1 -Scenario decode -Feature @('duplex-swaps')
+   .\MEASURE-EXTREME.ps1 -Scenario decode -Feature @('cpu-pair-rows')
+   .\MEASURE-EXTREME.ps1 -Scenario prefill -Feature @('cpu-grouped','cpu-group-local')
+   .\MEASURE-EXTREME.ps1 -Scenario decode -Feature @('cpu-hybrid-claims')
+
+   Loan требует достаточного реального stage size: около 482 slots для 32K с минимальным остатком 256.
+   Не увеличивай stage незаметно: при отказе пришли total_slots/stride/admission counters; меняется
+   только отдельный matched layout, если понадобится.
+   Не объединять эти эксперименты до получения паритетных isolated результатов. Flash меняет
+   порядок суммирования; не объявляется побитово идентичным без проверки. HSD dense-run
+   работает только в подходящем плотном открытом KV-блоке; fallback не является HSD speed.
+   Для полного A/B используй уже испытанный candidate:
+   .\MEASURE-EXTREME.ps1 -Scenario prefill -Candidate 'D:\HyperStrata\extreme-reports\candidate-....json' -FullQualification
+   При ошибке присылай отчёт (даже incomplete) и первый native diagnostic, не меняй ID/контекст.
+
+9. Необязательная диагностика фаз (если Nsight Systems уже установлен в PATH). Это отдельный
+   диагностический запуск, не оценка скорости и не часть квалификации. Не включай его в обычный A/B.
+   После закрытия сервера, только по собственному решению:
+
+   $base='D:\PolyStrata-890\terminal\strata-nemochonk-heretic.json'; $trace=Join-Path $PWD ('trace-'+(Get-Date -Format 'yyyyMMdd-HHmmss')); .\hyperstrata.cmd profile-request --config $base --rows 8192 --output-tokens 32 --tool nsys --output-dir $trace
+
+   phase-summary.json содержит измеренные host ranges/launch/API/копии при наличии соответствующих
+   таблиц; Nsight Compute отдельно измеряет один явный kernel. Отсутствующие счётчики — N/A.
+   Trace остаётся локально и может содержать пути; присылай для расследования phase-summary.json
+   и profile-meta.json, а не весь raw trace без необходимости.

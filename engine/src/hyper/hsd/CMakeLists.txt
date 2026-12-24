@@ -1,0 +1,10 @@
+if(STRATA_BUILD_TESTS)
+  add_executable(hyper_hsd_policy_test "${PROJECT_SOURCE_DIR}/tests/hyper/hsd_policy_test.cpp")
+  target_compile_features(hyper_hsd_policy_test PRIVATE cxx_std_20)
+  add_test(NAME hyper_hsd_policy COMMAND hyper_hsd_policy_test)
+  if(Python3_Interpreter_FOUND AND TARGET strata-poly)
+    add_test(NAME hyper_hsd_native_protocol COMMAND "${Python3_EXECUTABLE}"
+      "${PROJECT_SOURCE_DIR}/tests/hyper/hsd_native_test.py" $<TARGET_FILE:strata-poly>)
+    set_tests_properties(hyper_hsd_native_protocol PROPERTIES ENVIRONMENT "PYTHONDONTWRITEBYTECODE=1")
+  endif()
+endif()

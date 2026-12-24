@@ -1,0 +1,277 @@
+{
+  "from": "0.1.0 (previous filename 0.2.0-development)",
+  "to": "0.1.1",
+  "baseline_manifest_sha256": "322f623cbbe231cbc9d5904c78fcb66473e9a15ec72d6a88d01dfbf83bcb2ada",
+  "changed_files": [
+    {
+      "path": "BUILD-HYPERSTRATA.bat",
+      "old_sha256": "048f69c08e9065c201dd6c639b2581277cb083b6b8351d69781ccfffcf296c19",
+      "new_sha256": "a9a0a90a7f6c77a8246ff5259a5dcd695e6a92d1c9b2af16dedad0f9ab4f0dfd"
+    },
+    {
+      "path": "HYPERSTRATA_VERSION",
+      "old_sha256": "63983fef0431aa38579796191d8dcc062aa0e973147eac95ecd624e11a98b657",
+      "new_sha256": "80447316529fc62014fbaa047fb67c51ac30e32830cda370405349d8d66d196c"
+    },
+    {
+      "path": "README-HYPERSTRATA-RU.md",
+      "old_sha256": "e5515dd574735edae048ee274d5b1b2cfab2107fc3d2768a3dd5486ca30a6efb",
+      "new_sha256": "694207fc8ffbfed8b1eb6ab8c9a4ebcbb69594b65e8dddfa75bccead143f7143"
+    },
+    {
+      "path": "START-HYPERSTRATA-RU.txt",
+      "old_sha256": "61fa3943770a1e33060e65664c61489e02e3a538da393d0c487535242ae68ff0",
+      "new_sha256": "4edcc5276b883973ca69706bfe6817140f423e63777e8c8ad53dc83ca4283ae7"
+    },
+    {
+      "path": "docs/HMS_HEP.md",
+      "old_sha256": "f476591ad4e06f007c500c454884730843b6900fc76f59f7cabaf2887d94ffd1",
+      "new_sha256": "e96bb38efa0fcc759463243ac39001554203d6b457d9bf386d68a4f72d8368e1"
+    },
+    {
+      "path": "docs/HYPERSTRATA-CLI-RU.md",
+      "old_sha256": "752a737e04b4dcb6172b01220a7adcd670e87f21bebe43b67be41fdab2812856",
+      "new_sha256": "ff7224993b7b1d8f0b44a8e5ae6189e209e3fb21c854cc4f53ce8f61be4d31dd"
+    },
+    {
+      "path": "docs/HYPERSTRATA-WINDOWS-BUILD-RU.md",
+      "old_sha256": null,
+      "new_sha256": "9a8a029c2eee00851fec2fce1a07de30f40ba6f5a384bc9aada5f942173e1edb"
+    },
+    {
+      "path": "docs/hyperstrata/HKS.md",
+      "old_sha256": "a14e2aa43e35bd9159b5242476e2f4e06c48367a30f9a449b1fa769e64e74dfd",
+      "new_sha256": "a8a88f67bb222b11a3e87566ced69695f2d50df0b70a9638be5d3e8f9380af87"
+    },
+    {
+      "path": "docs/hyperstrata/STATUS-0.1.0-RU.md",
+      "old_sha256": null,
+      "new_sha256": "200eecc8c7e9ba6564ca1b5acb9cceb2db4087bf69afa52ee8a651c19bb46b76"
+    },
+    {
+      "path": "docs/hyperstrata/STATUS-0.2.0-RU.md",
+      "old_sha256": "82689f9f5df1f6c2ab1dca9de5cac7e917f565afc2867e46f79cde48ca0baf3c",
+      "new_sha256": "200eecc8c7e9ba6564ca1b5acb9cceb2db4087bf69afa52ee8a651c19bb46b76"
+    },
+    {
+      "path": "docs/hyperstrata/VISION-GGUF-RU.md",
+      "old_sha256": "af0cddbf60a6281388edd48a6b258da5bcae8809eda47a8f8d6ede3f946b7323",
+      "new_sha256": "52af54c74dbdd21e80c3cb01193eaf1314aced2f84ddc20253ff6c8698d4220c"
+    },
+    {
+      "path": "docs/hyperstrata/WINDOWS-FIX-0.1.1-RU.md",
+      "old_sha256": null,
+      "new_sha256": "968f7cb6dd2db53bcbd424eacf048dbb2037d7601dcad46dd6bd8ad400ddb751"
+    },
+    {
+      "path": "engine/CMakeLists.txt",
+      "old_sha256": "8871e8a299fa06e2730b071792d16b9a9eedfbff7c9b3a6d91d774370c757573",
+      "new_sha256": "ca46adbc6901df40b9da687b0031bbe77dfbd47f604286e61851b6fa32bcbe28"
+    },
+    {
+      "path": "engine/cmake/backends/cuda.cmake",
+      "old_sha256": "9f5aaa0fe013507e8204fb64e927112ec23cc3cbe10104f387d8643199a98208",
+      "new_sha256": "6e3728dbc0153e24360a645814dccaa395c2891a2ca2f488bdc64179c6547a47"
+    },
+    {
+      "path": "engine/cmake/hyperstrata_diagnostics.cmake",
+      "old_sha256": null,
+      "new_sha256": "b97aefc2735e521ed45963c9833debfd50ae53a08c61e8d5711edb09b61ec49b"
+    },
+    {
+      "path": "engine/cmake/strata_poly.cmake",
+      "old_sha256": "97e8d4f392d4429532b1b8ce2cabedca638e3515b3235185326e1714fe3068af",
+      "new_sha256": "d4c128402887b0f3842715c766ebc8b78caa354a63908caf1ceb5289019755dd"
+    },
+    {
+      "path": "engine/src/hyper/haq/CMakeLists.txt",
+      "old_sha256": "ed947b0e64ec5b26cf1b6a31f6474173cdbda10443e22c2ea12da77574da8bd8",
+      "new_sha256": "161947bc0294117a0c6334e5f520ffb1068fa62642bd1998708c6c45b1511881"
+    },
+    {
+      "path": "engine/src/hyper/haq/cli.cpp",
+      "old_sha256": "aeb4bc82a812eaf15e3e7d531c1771b7c847545c09911766cd7a0c72d0690318",
+      "new_sha256": "cd3fa6515fffae21a343f31b6b4d1126f6935a33c8146225db928cc3b1526035"
+    },
+    {
+      "path": "engine/src/hyper/haq/codec.hpp",
+      "old_sha256": "2b2bdfd52375728a2cfe9562f549f6e39022956a688efb867e98e3513ec130a8",
+      "new_sha256": "4f1c34e0b5928f5df75e60c103d22ecc41fec88a5e21018951a43ecfe1745686"
+    },
+    {
+      "path": "engine/src/hyper/haq/haq.cpp",
+      "old_sha256": "0406e9ee8e2bb32eef56c09e693f4533e514245ab2113c63e4a990071ee39a0f",
+      "new_sha256": "0efbfb1ada666a929ce93b12ed6d81df967105845c4595afcdc76b0a425095ea"
+    },
+    {
+      "path": "engine/src/hyper/haq/haq.hpp",
+      "old_sha256": "1e84236fa160fa6a4f7e91f7ab6db2086a13041fa6d50f385d451fb1df57d1b7",
+      "new_sha256": "9bc2a01f5d774f289f8d66a62b9466fe0658c36e616575d71b24d1ebd103f0a7"
+    },
+    {
+      "path": "engine/src/hyper/haq/native.hpp",
+      "old_sha256": "97d41d62580c712dba2f2bb7665aa8a77757bf90e834d51ed2e049bfdd9ef27a",
+      "new_sha256": "11371ee53ddaf3aafd3ebe1bb67f15dc16b345ac23d9b9e2611794b11522fb5a"
+    },
+    {
+      "path": "engine/src/hyper/haq/native_formats.hpp",
+      "old_sha256": "2cccc55cd6e69c66c17f3462c38fcd36dc6c28964c4c81c0b8ebdf21f2ebebec",
+      "new_sha256": "f1be4c24c35692b8d4ef27cf17b1fd05857385508c3f5ce11ad9a4d25dd47c8c"
+    },
+    {
+      "path": "engine/src/hyper/haq/policy.hpp",
+      "old_sha256": "40cbd2202c207f81187204423693e98d940e076123f40cf46b55d95b09a36f3a",
+      "new_sha256": "4a9fe5d47da6218b5fb2291b14d2dcd9cebf41a37e317a1bf7672b7bd63cd4d1"
+    },
+    {
+      "path": "engine/src/hyper/hgc/GDP_CUDA_ISLAND.md",
+      "old_sha256": "978d15ad99ddfa8c93a969fc2e2ec36b32eec1a1172010767d2dd9052411058e",
+      "new_sha256": "bc3e16995e88fcc16b1066fbea803a5b89587a5e59fdf2075bfc4dd4493bec9f"
+    },
+    {
+      "path": "engine/src/hyper/hks/CMakeLists.txt",
+      "old_sha256": "fc3c830d3c48626ecd851045a82de89e05687a39405cccbea89c299d3e944cd8",
+      "new_sha256": "d637d713ac96d4979c5b27d7f9db439e6a630dd1c27c20733c1aaf55dcf41c0d"
+    },
+    {
+      "path": "engine/src/hyper/hks/host_cpu.hpp",
+      "old_sha256": null,
+      "new_sha256": "4b576a19478d3218bb38cd03a5aceb748fbadf997cd315c0367764fd75180798"
+    },
+    {
+      "path": "engine/src/hyper/hks/policy.hpp",
+      "old_sha256": "6e12f177a227187835f1bb4e3ba12bf75db9bb1a664bc2e01d09ecfc9783a51f",
+      "new_sha256": "e1e0e5043660dbb7012f1de3f294b197a1e4f28a34a22977f99015023c5c88da"
+    },
+    {
+      "path": "engine/src/hyper/hks/policy_test.cpp",
+      "old_sha256": "1218353a8d6b911b0339918227b444a892e5bec65ca085b68ab7ee5e33cb72c7",
+      "new_sha256": "1c02e8649491d26829263dbddf7eb0a82ce40b90290b9c72b13e1fddab1a4af3"
+    },
+    {
+      "path": "engine/src/hyper/hks/qualification.hpp",
+      "old_sha256": "3e211172b464b73cb5efa5730945fa999e67c7358682409b5ff2961199e1f437",
+      "new_sha256": "3364fbe6edda4c60286db557404488b7136fc32f4990ffa7db1cb0283a53e70f"
+    },
+    {
+      "path": "engine/src/hyper/hks/qualify.cpp",
+      "old_sha256": "3b382fe1905cbc441453812febe77f8d99edcaa4f0f4766fed2a12dc819a1422",
+      "new_sha256": "27d60c24200f3f518855b2dde2485417cb681d6d78d783ab8a08bc55757578ca"
+    },
+    {
+      "path": "engine/src/hyper/hks/runtime.cuh",
+      "old_sha256": "749bc747bace443ae70d0e862357e5ed778b4b4255f44c3503a0310badf81c8f",
+      "new_sha256": "29c2eb6f4cee4be75dd153293c5f688a67a17e75f00b31805c512b7b380e7e3e"
+    },
+    {
+      "path": "engine/src/hyper/hks/win_platform.cpp",
+      "old_sha256": null,
+      "new_sha256": "c0df5504bddb64921507797337bad6d92d7898183a83984ccc3f5ccd6cebf981"
+    },
+    {
+      "path": "engine/src/hyper/hks/win_rpc_compile.cpp",
+      "old_sha256": null,
+      "new_sha256": "69594866f629308eecc2a7292037e7edc24692b0fd195343a40af8e2414a93ea"
+    },
+    {
+      "path": "engine/src/hyper/hsd/policy.hpp",
+      "old_sha256": "0f759428453a96bdc52f9ee16de6d3bd3a8fa753be9af607815d76955ee9110f",
+      "new_sha256": "b596d77ee5a8814c7b67367a0c9a48e8ca4cb0f2995868fd70c1b05e22e1d9a6"
+    },
+    {
+      "path": "engine/src/hyper/hsd/replay.hpp",
+      "old_sha256": "9328cf163928476836c4c2edab919295242278d7fb7f46095902b5a06993d051",
+      "new_sha256": "658680dc1f610946b83d6de4410dfd059ad95b2ed8082d13d0d067b4bb9ab882"
+    },
+    {
+      "path": "engine/src/hyper/memory/hep_admission.hpp",
+      "old_sha256": "0c286a217ee1d849beafd8a842436021142cb4aa59f46a82274d94efe290cb37",
+      "new_sha256": "161df6ad4b554bc25d6893abcf3395989ecfec6e13d0c5ece55e87ec584c9a97"
+    },
+    {
+      "path": "engine/src/hyper/memory/history_io.hpp",
+      "old_sha256": "a040482334846e4ecf19e6e91054dc69a15e02fecfe7d46bc4aac9ca75c495c7",
+      "new_sha256": "428fb7eaf528ec438fa16a1ca4a165cc05eab8479c58b527ab5342744d6ef57d"
+    },
+    {
+      "path": "engine/src/hyper/memory/io_governor.hpp",
+      "old_sha256": "570c0febb71328d2127b15a6340c4b0a0acfdc89c39888d658ffb64c675f7867",
+      "new_sha256": "cd2c2b8af2343d4d8c14e0e3ae2bb84629fcd2efa76c03b5a9bfc29a62b32d0c"
+    },
+    {
+      "path": "engine/src/hyper/runtime_model.hpp",
+      "old_sha256": "87bbb9e3cac11910ea6a05d3e97bffd81c9d82edf0d08a602738c9c8f2e6577d",
+      "new_sha256": "26ab4d1cf547e9c5322817dccf9c7a069730eb7d00d959d969f63d54c0786bde"
+    },
+    {
+      "path": "engine/src/kernels/cuda/qsa_select.cu",
+      "old_sha256": "2583861ce8ac9c08febe1f73aa01f5ea3e41d46a3e70977755369521954207d6",
+      "new_sha256": "13b5684fe48126e8033af64854bd8bd77155f56ffba168e2b8bfd74b70224761"
+    },
+    {
+      "path": "engine/src/poly/conversations.hpp",
+      "old_sha256": "fe74d5301debc5ef51c2b19c5e1cba34240fe81e038028deb88d0ae5b404b5f7",
+      "new_sha256": "e75049976600d5407739ff285ff42f7c1fa9bcc183bd3a520784a45921456a77"
+    },
+    {
+      "path": "engine/src/poly/cpu_experts.cpp",
+      "old_sha256": "3edaebf59013596d434dae1af610def005ab284e9fc5576e9573c07f8100ed55",
+      "new_sha256": "4c88de6af9394e355da5a9b0719df323e094432d0e3d5cf1eaa9735a9b652c39"
+    },
+    {
+      "path": "engine/src/poly/engine.cpp",
+      "old_sha256": "cbb058eea34bd06db3d4585f771226aa143c2af8cdd9e0b7f9d7fb529b94b8eb",
+      "new_sha256": "ee7f124100f27da06a7ed0f9619d19a5dfed61f2e89c3bdc2ff60132b6918b3e"
+    },
+    {
+      "path": "engine/src/poly/engine.hpp",
+      "old_sha256": "9e2a7e489fe2094dc284202cce5ceadd27f34ac4a10630251ede077becee1376",
+      "new_sha256": "e4ac650a1745a29a6b306028a5b98993eedb1a1e3ece98497d50ddb3cdd30f0e"
+    },
+    {
+      "path": "engine/src/poly/main.cpp",
+      "old_sha256": "52e01f0c765544fb60af58fac42d30d72a6447a223126f435f7acb73acf4a690",
+      "new_sha256": "0d3cbd5b5de0b6a9f441e780b0e480a76b570ae03a02df8bf6b849da20fd7be8"
+    },
+    {
+      "path": "engine/src/poly/nemochonk.cpp",
+      "old_sha256": "9be7f271100bb18b4ee00ca481841f93bb248cbf2071a45d25e3914a6e7b874a",
+      "new_sha256": "20b597acb01b81c676dda86292de762702ffb90f33fc222762cb65add6258906"
+    },
+    {
+      "path": "engine/src/poly/nemochonk_kernels.cu",
+      "old_sha256": "722f1424cfbca43dd6e35b8e788a298cc30624098836fe39fee8d413049df99a",
+      "new_sha256": "066052f60d99c4e2a214da6e3bd9af2989fa273540ea80c1b99c741b06f3f583"
+    },
+    {
+      "path": "engine/tests/hyper/haq/worker_test.cpp",
+      "old_sha256": "3caff4199e60a044a262afe7fefa965759d83d02e5ec2ae2a27d2505ec941ef0",
+      "new_sha256": "53c3825952d590653179a596040c9207d0080348b8f71531f4558ecf99508ae4"
+    },
+    {
+      "path": "hyperstrata.cmd",
+      "old_sha256": "458829ce0fc2aef561bbd6a7f9d50b5d8f8bb95c6b2780d846077b08508b4bd0",
+      "new_sha256": "37bf501bf392e7d357171531a9768a408a910ceac910e3794d8aa7814ddc7671"
+    },
+    {
+      "path": "hyperstrata.py",
+      "old_sha256": "63dc097139b831e40096e3e6d598f0d09113b23d295b0f4fa142810acb25e452",
+      "new_sha256": "97a46223b28363ab432cfc579b883051a53da52d5f72b3d608eae2b559aa47ff"
+    },
+    {
+      "path": "terminal/hyper_vision.py",
+      "old_sha256": "f6e939c8a231470ffac03bf23e6d1add5fdf0ed7f1e9aa27b384d34026ffe7c0",
+      "new_sha256": "3dc7a68be050f358a9e13e42ba7437d19110750eaa8e372b6c9db30b06122442"
+    },
+    {
+      "path": "terminal/tools/vision/CMakeLists.txt",
+      "old_sha256": "d02c024610d5ea13db00f868bb6c562e9de88958c8ca44ab5052119f9afaf3df",
+      "new_sha256": "594b176f6fe7bd8366cf99d2d9504c317f99c3e3be14033c4fe023c545a44502"
+    },
+    {
+      "path": "tools/windows/build_native.py",
+      "old_sha256": null,
+      "new_sha256": "6f54a977705810da011cbe0b7b2d4f8287210430a602c87fb5310d5a667de1fe"
+    }
+  ]
+}

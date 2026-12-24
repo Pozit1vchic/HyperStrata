@@ -1,0 +1,192 @@
+{
+  "from": "0.1.1",
+  "to": "0.1.2-dev",
+  "baseline_manifest_sha256": "748f05c4a4bb7eacb1efeddf4e97b47a430aa0209d736794e3b3cd2a3b95cba8",
+  "changed_files": [
+    {
+      "path": "HYPERSTRATA_VERSION",
+      "old_sha256": "80447316529fc62014fbaa047fb67c51ac30e32830cda370405349d8d66d196c",
+      "new_sha256": "7f6931ade5106257c23661445e56c7aba98ba22c112bc37e3a29963ad3035698"
+    },
+    {
+      "path": "README-HYPERSTRATA-RU.md",
+      "old_sha256": "694207fc8ffbfed8b1eb6ab8c9a4ebcbb69594b65e8dddfa75bccead143f7143",
+      "new_sha256": "08a725eb78bc72c69fadfbcf871569f9ac2d6943894fd93e14293fb301ac15ee"
+    },
+    {
+      "path": "START-HYPERSTRATA-RU.txt",
+      "old_sha256": "4edcc5276b883973ca69706bfe6817140f423e63777e8c8ad53dc83ca4283ae7",
+      "new_sha256": "5b44ab5f71083338f330eb66159cc0cc772f24ef34d236b7742409480612deaf"
+    },
+    {
+      "path": "docs/hyperstrata/HKS.md",
+      "old_sha256": "a8a88f67bb222b11a3e87566ced69695f2d50df0b70a9638be5d3e8f9380af87",
+      "new_sha256": "4771b3f8a58f87bb18be90e0d2a6ab89aa3178efabcc0586b399d9ab5e0448fe"
+    },
+    {
+      "path": "docs/hyperstrata/HSD.md",
+      "old_sha256": "f615408ce2e8774b835ed061195fc1872da9dbea22ecc8be8a1803d96328c3a6",
+      "new_sha256": "80d75957289a4c429248968646e41537012f6a52022ae651f5aa8ea2179875b3"
+    },
+    {
+      "path": "docs/hyperstrata/PERF400-CPU-RU.md",
+      "old_sha256": null,
+      "new_sha256": "9b01066dcb615036d8499b61e638913e0df71b288070e0a7e0bf4116586eb335"
+    },
+    {
+      "path": "docs/hyperstrata/PERF400-HAT-RU.md",
+      "old_sha256": null,
+      "new_sha256": "5abf7660a478da53a061b707c695a5c0911fc0c946d028ee1d33e975c17913f5"
+    },
+    {
+      "path": "docs/hyperstrata/PERF400-HGC-PREFILL-RU.md",
+      "old_sha256": null,
+      "new_sha256": "052be9ddacaffa1fa6214f6381ba7cae2fa580500b8b8adbb6884a14bf735743"
+    },
+    {
+      "path": "docs/hyperstrata/PERF400-HMS-RU.md",
+      "old_sha256": null,
+      "new_sha256": "fa80eaf82b171eec79d9ee9a947a3aa36f0814b2bf2d760ecd7b1939d21cb25e"
+    },
+    {
+      "path": "docs/hyperstrata/PERF400-PLAN-RU.md",
+      "old_sha256": null,
+      "new_sha256": "27257c17d92dcd5c614af23a9107da4762b679886923f1aa1e59c34080ceaf26"
+    },
+    {
+      "path": "docs/hyperstrata/PERF400-STATUS-RU.md",
+      "old_sha256": null,
+      "new_sha256": "6bc690c47eae84cb667ce482393fae55e532b82c20a07400281add16fffec0e2"
+    },
+    {
+      "path": "engine/src/hyper/hgc/nemo_prefill_wave.hpp",
+      "old_sha256": null,
+      "new_sha256": "cf20795e3fa038a066601ad35f24e26919b1b92c61b9ba7408082a6fe53c221f"
+    },
+    {
+      "path": "engine/src/hyper/hks/CMakeLists.txt",
+      "old_sha256": "d637d713ac96d4979c5b27d7f9db439e6a630dd1c27c20733c1aaf55dcf41c0d",
+      "new_sha256": "5fc576f1425c8313f3052827cbad14627b437a376d9f831187565d1fcb943ba0"
+    },
+    {
+      "path": "engine/src/hyper/hks/policy.hpp",
+      "old_sha256": "e1e0e5043660dbb7012f1de3f294b197a1e4f28a34a22977f99015023c5c88da",
+      "new_sha256": "86d77b9365afdeaf0c365387f169dcc46f0cf70d0489835d09b927125fc0b417"
+    },
+    {
+      "path": "engine/src/hyper/hks/policy_test.cpp",
+      "old_sha256": "1c02e8649491d26829263dbddf7eb0a82ce40b90290b9c72b13e1fddab1a4af3",
+      "new_sha256": "8a0789ae2f40c6c8e2d5b0afc467f236eb9bc067d78706626a7c70f0810b0a16"
+    },
+    {
+      "path": "engine/src/hyper/hks/qualify.cpp",
+      "old_sha256": "27d60c24200f3f518855b2dde2485417cb681d6d78d783ab8a08bc55757578ca",
+      "new_sha256": "4d8e118ec71c128d5e3c1115f63b66ca8330ed1192a3d7e4ff3366fe8aa0cf36"
+    },
+    {
+      "path": "engine/src/hyper/hsd/policy.hpp",
+      "old_sha256": "b596d77ee5a8814c7b67367a0c9a48e8ca4cb0f2995868fd70c1b05e22e1d9a6",
+      "new_sha256": "b12712c51a268ef8f0a3f5c18354c212a236674ea89d5c38865311e65970dc5f"
+    },
+    {
+      "path": "engine/src/hyper/hsd/replay.hpp",
+      "old_sha256": "658680dc1f610946b83d6de4410dfd059ad95b2ed8082d13d0d067b4bb9ab882",
+      "new_sha256": "700e055112f342f89d3ddefbf32c395745f1ba7c825d86e1adea8222c497a1d9"
+    },
+    {
+      "path": "engine/src/hyper/runtime_model.hpp",
+      "old_sha256": "26ab4d1cf547e9c5322817dccf9c7a069730eb7d00d959d969f63d54c0786bde",
+      "new_sha256": "d098cea85fd26aac76cf70e9db3efdb74f22462a278eef897704e27647b79703"
+    },
+    {
+      "path": "engine/src/poly/basinkv.cu",
+      "old_sha256": "ebdd4bd6b9fc271775de9ebb18462e7d8760ee2c0c99386084c94f895550ba8f",
+      "new_sha256": "805b94bb74b534b57a4d05e27b0678b7393b56a0a71aa52cf466f890db0f6a27"
+    },
+    {
+      "path": "engine/src/poly/basinkv.hpp",
+      "old_sha256": "e2f9be873dcccdad35f8c1142a8c806478eeebfe3bfec46df304223112d75c4c",
+      "new_sha256": "8ac51d02352abe8398ac5a688a05f1595789da93a1f1ca56a118d28b2c6e08dd"
+    },
+    {
+      "path": "engine/src/poly/engine.cpp",
+      "old_sha256": "ee7f124100f27da06a7ed0f9619d19a5dfed61f2e89c3bdc2ff60132b6918b3e",
+      "new_sha256": "287665f8af61900d25d054891155d7b7372fb7575786ed0dd91349511efffd02"
+    },
+    {
+      "path": "engine/src/poly/engine.hpp",
+      "old_sha256": "e4ac650a1745a29a6b306028a5b98993eedb1a1e3ece98497d50ddb3cdd30f0e",
+      "new_sha256": "403563996c4c4100ead826ebf17e58cce3978b763e06cfb14a3ae4b9431df75b"
+    },
+    {
+      "path": "engine/src/poly/main.cpp",
+      "old_sha256": "0d3cbd5b5de0b6a9f441e780b0e480a76b570ae03a02df8bf6b849da20fd7be8",
+      "new_sha256": "617b40f66c374cd51eadbd42a71e48235a525242cd466c9b1ab3b9829a5760b8"
+    },
+    {
+      "path": "engine/src/poly/nemochonk.cpp",
+      "old_sha256": "20b597acb01b81c676dda86292de762702ffb90f33fc222762cb65add6258906",
+      "new_sha256": "40fb89778d62dde37047d4dbbda0dae0c9a0ee0aee04a0d5ad7c8b58411ef6ed"
+    },
+    {
+      "path": "engine/src/poly/nemochonk.hpp",
+      "old_sha256": "bab22d85911c3139d4b0d23b690eb4cd2b5b5809016869e93ebb904407eddf19",
+      "new_sha256": "5ed2677e421ad2e17e7c62aa54a0baafa34f1e24a9336b40fcd46b465c587e22"
+    },
+    {
+      "path": "engine/src/poly/nemochonk_grouped_vnni.hpp",
+      "old_sha256": null,
+      "new_sha256": "d5197bf8330bb49c86de821010f0d0108438dba4794568ae56316b71f165d34c"
+    },
+    {
+      "path": "engine/src/poly/nemochonk_kernels.cu",
+      "old_sha256": "066052f60d99c4e2a214da6e3bd9af2989fa273540ea80c1b99c741b06f3f583",
+      "new_sha256": "b79e54f95c789f9332899529d8ecd83bd51b660dd7398c95f779338aea93d220"
+    },
+    {
+      "path": "engine/src/poly/nemochonk_kernels.hpp",
+      "old_sha256": "f4310e041cffd16e2bc0ab3d0a52ff1d6ac1c1d079cc2ed0190f78d431267aeb",
+      "new_sha256": "00fc6fab9684be57c0664633024fe3a97decc60f5e3681ca8875f7c90d67db81"
+    },
+    {
+      "path": "hyperstrata.py",
+      "old_sha256": "97a46223b28363ab432cfc579b883051a53da52d5f72b3d608eae2b559aa47ff",
+      "new_sha256": "8d43b1540be54e264757fa7e26d948a1797ae8732d9326a8c80b693510c84c9b"
+    },
+    {
+      "path": "terminal/hyper_perf400.py",
+      "old_sha256": null,
+      "new_sha256": "e5b600e7f9e77465b96da47f7a1b03b78fd2a29c333e2dd0c7bfdd972bbd0b3f"
+    },
+    {
+      "path": "terminal/hyper_qualification.py",
+      "old_sha256": "57e73e3487eb404c95faa814a6e4a854fe94534c444d2365c95a484efb49aa96",
+      "new_sha256": "a93e3a996709582c462ed25f45bec55264e7113b71a96459105cb30f5cb795d0"
+    },
+    {
+      "path": "terminal/serve/perf400.py",
+      "old_sha256": null,
+      "new_sha256": "eb3213f145fdd3c45d3a417f4df6467913be179957f238ffc350d9ec3cafe07e"
+    },
+    {
+      "path": "terminal/serve/prometheus.py",
+      "old_sha256": "c41dbeb43a39625b38f2795182b06fbe442200649e20e7609e2665c5786c494c",
+      "new_sha256": "8122d2853889ee09aea16df15d2f9d6b76222a7f2f50f0ab3c196133bb7c17e9"
+    },
+    {
+      "path": "terminal/serve/server.py",
+      "old_sha256": "44baf459920f0ad28c6a08dbf5d02a4598375b0fdc3a6f8cfa01af91ba7740bc",
+      "new_sha256": "5160476d611025b252b5f07c38aece2bf85e8ad201cdc01e53a44b386b962487"
+    },
+    {
+      "path": "tools/bench/nemo_decode_ab.py",
+      "old_sha256": "e2a4edf6ccc46043af4d32ba0158bff9ae3cabab6993e1eb0754bd5b340f8eca",
+      "new_sha256": "c885358d77909a622e06e0dbb8c5004853413f5c5b3adf53a8c8715dea2fd7a8"
+    },
+    {
+      "path": "tools/bench/perf400_gates.py",
+      "old_sha256": null,
+      "new_sha256": "c363fcd44d279d347e7dd27bcf53b48c9864719c9944d870b325e05c08359c16"
+    }
+  ]
+}

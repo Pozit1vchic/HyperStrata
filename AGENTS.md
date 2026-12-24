@@ -1,0 +1,12 @@
+# HyperStrata — engineering guidance
+
+Primary project specification: docs/hyperstrata/TZ-Performance-Overhaul-400-10000.md (overrides the historical TZ-HyperStrata-1.0.md where they differ). Owner runs all runtime tests and benchmarks manually; do not execute them from the development workspace. Preserve the MIT base and all third-party license/notice files. This is a local fork of PolyStrata PR #890 plus the verified user-source and Nemo200 overlays. See docs/hyperstrata/research/ARCHIVE_PROVENANCE.md.
+
+- Do not report projected speed as measured throughput. Record hardware, driver, model, quantization, context, prompt, generated token count, and speculative mode. 400 committed decode tok/s and 10000 fresh prefill tok/s are targets until a real RTX 5070 A/B validates them. Do not equate reported GPU route placements, proposal throughput, or prefix-cache hits with committed fresh work.
+- Preserve exact existing model/HTTP/pipe behavior. New execution/kernel/cache/quantization policies must be independently qualified, opt-in and fail closed to a correct fallback until target verification. A change to numerical representation requires its own accuracy gate; lower precision is not a free performance improvement.
+- Modify the shared native runtime instead of wrapping other model engines. Reuse existing model readers, allocators, schedulers and kernels where applicable. Keep product additions in engine/src/hyper/, integrated at explicit native call sites.
+- Do not copy any restricted llm.asm source or machine code into the product. Review and retain requirements/licenses before adopting code from other upstream sources. See the Phase0 audit.
+- Use actual source and builds, with tests via the real entry points. CPU and CUDA compile results are not physical GPU inference tests. Preserve failed/skipped outcomes and identify what was not run.
+- Do not silently rearrange or reduce the user's context/weights. Do not fetch upstream releases or modify a separate existing install automatically. No keys, private logs, model weights, user environments, old binaries or external research repo clones in source release packages.
+- Phase 8 (large 150B–350B+ scaling/test) excluded until the user expressly expands scope.
+- Keep existing native protocol compatible (strata-poly executable alias, OpenAI and Anthropic API, tokenizer/vision setup) and verify changes in CI/real runs when possible. The old upstream guidance is archived in docs/hyperstrata/upstream-launcher-reference/AGENTS.upstream.md.

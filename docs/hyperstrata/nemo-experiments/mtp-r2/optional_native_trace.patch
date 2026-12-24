@@ -1,0 +1,21 @@
+--- a/engine/src/poly/main.cpp
++++ b/engine/src/poly/main.cpp
+@@ -2292,6 +2292,18 @@
+                     while (right < use.t - 1 && t == w[right + 1] && (more = show(t, /*flush=*/false)))
+                         t = card_picks ? pick_picked_row(++right, any_override) : pick(engine.logits_of(++right));
+                     engine.keep(right + 1);
++                    // Optional native-stdio QA only: no tokens/logits are logged. A terminal
++                    // EOS/length may truncate a GOOD guess and is not a model rejection.
++                    static const bool trace_mtp_gate = [] {
++                        const char* v = std::getenv("STRATA_NEMO_MTP_GATE_TRACE");
++                        return v && v[0] == '1' && v[1] == '\0';
++                    }();
++                    if (trace_mtp_gate && !use.lookup && !engine.guesses_at_once() &&
++                        use.t > 1 && Sampler::greedy(s) && !grammar && !follow) {
++                        const bool mismatched = more && right + 1 < use.t;
++                        std::printf("MTPG %lld %d %d %d\n", (long long) draft_pos, use.t, right + 1,
++                                    mismatched ? 1 : 0);
++                    }
+                     if (any_override) engine.clear_fused_draft();
+                     kept.read(w, right + 1);
+                 }

@@ -1,0 +1,4 @@
+export function download(name:string,data:string|Blob,mime='text/plain'){const b=data instanceof Blob?data:new Blob([data],{type:mime});const u=URL.createObjectURL(b);const link=document.createElement('a');link.href=u;link.download=name.replace(/[^\w.-]/g,'_').slice(0,160);document.body.append(link);link.click();link.remove();setTimeout(()=>URL.revokeObjectURL(u),1000)}
+export function saveJson(name:string,data:unknown){download(name,JSON.stringify(data,null,2),'application/json');}
+export async function copy(text:string){if(navigator.clipboard)await navigator.clipboard.writeText(text);else{const input=document.createElement('textarea');input.value=text;document.body.append(input);input.select();document.execCommand('copy');input.remove();}}
+export const csvCell=(v:unknown)=>{let s=v===null||v===undefined?'':String(v);if(/^[=+\-@\t\r]/.test(s))s="'"+s;return '"'+s.replaceAll('"','""')+'"'};

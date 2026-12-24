@@ -1,0 +1,946 @@
+{
+  "schema": "hyperstrata.phase0.strata-polystrata.v1",
+  "captured_date": "2026-12-23",
+  "scope": "source inventory, not installed binary/wheel transitive SBOM",
+  "repos": {
+    "S": {
+      "repo": "Niko1221/Strata",
+      "commit": "715c2c3b1d19d4b87b1a930e20a3286d25765d11",
+      "tree": "4910a5669940eb26de04e0649a206d349cc2bac0",
+      "tracked_entries": 10382,
+      "vendored_notice_or_version_inventory": {
+        "LICENSE": "6687a423dde6b7aff1b748c07f5ee93ff788089c",
+        "docs/media/models/LICENSE": "1dd53d2a9d99e5f91113831a850276ef530cb9d2",
+        "engine/src/glimmer/hip/LICENSE.gufo": "b47fdd2faa8d230549339eff0034f3f8cb3b1b6b",
+        "engine/src/nemochonk/NOTICE.md": "31528cd271f78577799f9472bd3ba70492c02732",
+        "engine/src/quant/UPSTREAM.md": "f28da9e7ac93c4686a648335bc06f383d24f58e3",
+        "engine/sycl/include/dpct/LICENSE.TXT": "a209b428a67176deb0a7de86ff6e883529127dea",
+        "engine/third_party/ggml/LICENSE": "e7dca554bcb802f98408383a864404e3aa4eacca",
+        "engine/third_party/ggml/VERSION.txt": "2fca13512b66f587c21a9ffd2c5e2bdad3917a3b",
+        "engine/third_party/gufo/NOTICE.md": "e10dbebd020279aafbceae6ed614deb58fb3b680",
+        "engine/third_party/libstrix/NOTICE.md": "c72538daf50a22d4842c4ef9ac992e4951fb0ef3",
+        "engine/third_party/sfnx/LICENSE": "fa235623848c3f5f1fdb232f6c24f16d88cf1a6e",
+        "engine/third_party/sfnx/NOTICE.md": "3ca833190796c35b797da04cfc98a4929fb12e48",
+        "engine/third_party/stb/LICENSE": "a55913c8d7d38f166ac989ed8be82a1753b8d81e",
+        "engine/third_party/stb/UPSTREAM.md": "5c0f9e6b75084fbe455456c5b9b0d2d4c3248fb1",
+        "engine/third_party/strata-ggml/LICENSE": "e7dca554bcb802f98408383a864404e3aa4eacca",
+        "engine/third_party/strata-ggml/UPSTREAM.md": "3be5d3daf7ea7175bf3eaf0fe4f4a0f478d1d503",
+        "engine/third_party/strata-gguf-py/LICENSE": "76f67efdc6470081b512a8db5bf2b1d4962d9c3c",
+        "engine/third_party/strata-gguf-py/UPSTREAM.md": "7d9dd5e861098b2f67cf5ffa0dd5a2d9c3d2aac9",
+        "engine/third_party/strata-gguf-py/converter/LICENSE": "e7dca554bcb802f98408383a864404e3aa4eacca",
+        "engine/third_party/zstd-dec/LICENSE": "75800288cc243f164b9d130f125e2ffae28f8e39",
+        "notices/DFLASH2-TJM8874-MIT.txt": "997be63a30aa3fc40a7561dd0ecc1d1beed6a302",
+        "notices/INKLING-2-MINI-DFLASH2-APACHE-2.0.txt": "b4dbb71be62c5f60637e97c6bda103a3b65982ca",
+        "notices/QWEN4-35B-A3B-APACHE-2.0.txt": "8189a4b5d41ba0b8f1ac73a0fb2d4cc743f16837",
+        "terminal/data/dflash2-tuned/LICENSE": "d645695673349e3947e8e5ae42332d0ac3164cd7",
+        "terminal/data/dflash2-tuned/NOTICE.md": "d130528ed0d17c03d33ae23ccaa4c3cbe873ed86",
+        "terminal/serve/web/fonts/OFL.txt": "723cd447edee83ed3bb07c3343f478d352aa7440",
+        "terminal/serve/web/vendor/katex/LICENSE": "37c6433e3bedca7a97e08fe35d98582a5f7bac0c",
+        "terminal/tests/data/qwen4/LICENSE-Apache-2.0.txt": "f938136e3adacfd92be087f6e113b5d6d97f678f",
+        "tools/packaging/dsv41/NOTICE-dsv41.txt": "c6babc5dcdf1b9f81a9da34f5e9117c651056d45",
+        "tools/packaging/glimmer/NOTICE-glimmer.txt": "a7c20a0b8fa5d7e6378166285357074896347e35",
+        "tools/packaging/ling32/NOTICE-ling32.txt": "0666eec01de4f0ff5ac4199aeb1303d37662f799",
+        "tools/packaging/nemochonk/NOTICE-nemochonk.txt": "6260c3fa9c761b776637a41443df149a49f481aa",
+        "tools/packaging/notices/intel-oneapi.txt": "87fa4f3489ebacdbd6b9ccbef9b15c3dafeed3e5",
+        "tools/packaging/notices/intel-oneapi/.gitattributes": "fa1385d99a319b43c06f5309d1aae9fdd3adea46",
+        "tools/packaging/notices/intel-oneapi/SOURCES.txt": "0c582cd7b25e3da2e0ce0002606859674d7403cc",
+        "tools/packaging/notices/intel-oneapi/linux-2026.1/intel-oneapi-compiler-license.txt": "3048224755b0872cc023df11a08cfb28fdc949ab",
+        "tools/packaging/notices/intel-oneapi/linux-2026.1/intel-oneapi-compiler-third-party-programs.txt": "57c81cad32149796eb4913dcc51631e103a909a3",
+        "tools/packaging/notices/intel-oneapi/linux-2026.1/intel-oneapi-license.htm": "d7549e1b5c1ab3f2f37c54cff283d7dcb459b638",
+        "tools/packaging/notices/intel-oneapi/linux-2026.1/intel-oneapi-openmp-third-party-programs.txt": "1f952ad7e555c759186d35a9520bf0c00d0548e9",
+        "tools/packaging/notices/intel-oneapi/linux-2026.1/intel-oneapi-tcm-license.txt": "0170f93ceaae9cda2fcb5c2f26ae18460af7133a",
+        "tools/packaging/notices/intel-oneapi/linux-2026.1/intel-oneapi-tcm-third-party-programs.txt": "ceba99e3273a5fb8100d55c53607247ac68b1702",
+        "tools/packaging/notices/intel-oneapi/linux-2026.1/intel-oneapi-umf-license.txt": "c556c55755ec2640e7db190b7c8d363626420db1",
+        "tools/packaging/notices/intel-oneapi/linux-2026.1/intel-oneapi-umf-third-party-programs.txt": "8ee09e2e97e113135091d26ab5f2b546bb9e9b2b",
+        "tools/packaging/notices/intel-oneapi/windows-2026.2/intel-oneapi-compiler-license.rtf": "740da0f066fc3e515cee38cffde01458da90fd2c",
+        "tools/packaging/notices/intel-oneapi/windows-2026.2/intel-oneapi-compiler-third-party-programs.txt": "57c81cad32149796eb4913dcc51631e103a909a3",
+        "tools/packaging/notices/intel-oneapi/windows-2026.2/intel-oneapi-license.htm": "ad8a4328f8e9a947c9c899b83e4e31f89c3a20ae",
+        "tools/packaging/notices/intel-oneapi/windows-2026.2/intel-oneapi-openmp-third-party-programs.txt": "1f952ad7e555c759186d35a9520bf0c00d0548e9",
+        "tools/packaging/notices/intel-oneapi/windows-2026.2/intel-oneapi-tcm-license.txt": "0170f93ceaae9cda2fcb5c2f26ae18460af7133a",
+        "tools/packaging/notices/intel-oneapi/windows-2026.2/intel-oneapi-tcm-third-party-programs.txt": "ceba99e3273a5fb8100d55c53607247ac68b1702",
+        "tools/packaging/notices/intel-oneapi/windows-2026.2/intel-oneapi-umf-license.txt": "46d7934a82bcd755d717c425fb46dc7e20d36eec",
+        "tools/packaging/notices/intel-oneapi/windows-2026.2/intel-oneapi-umf-third-party-programs.txt": "9b2d3ba1dcd4119c88cc165f91aaad66e0aac37a",
+        "tools/packaging/notices/libatomic.txt": "3e7f6dce10bf7121f67213ecf043ebf68d49f924",
+        "tools/packaging/notices/libgomp.txt": "a21cd0b09d485681ac48b6501ee8fc1714d764c1",
+        "tools/packaging/notices/libhwloc.txt": "40309ae22cad782b8b70a9f92de98a5fc081bbbf",
+        "tools/packaging/notices/libz.txt": "87237c9f5de85ce3b5f64715c6ed7795e92a1239",
+        "tools/packaging/notices/microsoft-vc-runtime.txt": "98b495131211acd78117eb5bfdc15c872bab57c4",
+        "tools/packaging/notices/nvidia-cuda-runtime.txt": "18c60f4ea86ecedbfe3a7885748e056328769563",
+        "tools/packaging/notices/rocm-comgr-llvm.txt": "3bf83e766312d3f90822345a6cb42e3914c2d567",
+        "tools/packaging/notices/rocm-hip.txt": "96bc70355c1e48c64d211f0bcfd51cd555048eb3",
+        "tools/packaging/notices/rocm-kpack.txt": "c6199fcc2404ae236628e8052402d4266d62423d",
+        "tools/packaging/notices/rocm-math-libs.txt": "06d5a2a98cae83d2b003cbac5c30d1796557bd35",
+        "tools/packaging/notices/rocm-rocprofiler-register.txt": "7a19c812f31394ae2ecc25fd8e37780d54dacc3c",
+        "tools/packaging/notices/rocm-rocr.txt": "53e039a86d8521dd77658d8a6dde5c03eec5b262",
+        "tools/packaging/notices/rocm-sysdeps.txt": "73b76314263eedfe094b0b50fa3af787684a1ba8",
+        "tools/packaging/notices/strata-static-components.txt": "c9fcca4e22c9343319e8742c683d4fdc061fdc11"
+      },
+      "package_manifest_inventory": {
+        "app/desktop/package-lock.json": "448060e1ca1b2e6f52570c6e171ada8efeb5a96f",
+        "app/desktop/package.json": "c4ccd74dcbcf773cab1e9520580fa19f5682da10",
+        "app/desktop/src-tauri/Cargo.lock": "5e07a020031567b1bd910e629b4893dfe6bae680",
+        "app/desktop/src-tauri/Cargo.toml": "9f7cd36b9819aeb0aee8d9eef1fa23c121edd52e",
+        "app/host/package-lock.json": "e9f16ceb91bb9c9a500844b412c83b3035af2075",
+        "app/host/package.json": "54a77b11195688ff685777fef45466b8bc33cf43",
+        "engine/third_party/strata-gguf-py/pyproject.toml": "07e6f7fee82d3da7f870c2ad44969842a54131c2",
+        "terminal/crates/strata-gguf-preflight/Cargo.lock": "628a73de1902a7c215dae069c60e9109e33b2fef",
+        "terminal/crates/strata-gguf-preflight/Cargo.toml": "00089a8789c29f169eb061ba9059cf5915308cf8",
+        "terminal/integrations/harness/profile/package.json": "cc27350512408c8a130bca1226232e73031239ca",
+        "terminal/requirements-build.txt": "ebdef8ebb3174d696f5b4e332f6681aa9ba5f887",
+        "terminal/requirements-dev.txt": "61db3b2cf6d0dec14e48eafed378677778373770",
+        "terminal/requirements-monitor.txt": "4b3c206574d5359dc1beee72fb89ce2e56dfedc3",
+        "terminal/requirements-nvfp4-local.txt": "6d45392545fe2935c9a660c118e7404f8eb9e003",
+        "terminal/requirements.txt": "01e5ba6770ec11f5abb5b709ec24cb09e0f0c481"
+      },
+      "pinned_python_manifests": {
+        "requirements-monitor.txt": [
+          "textual==8.2.8"
+        ],
+        "requirements-nvfp4-local.txt": [
+          "torch==2.9.1; python_version < \"3.14\"",
+          "torch==2.14.1; python_version >= \"3.14\"",
+          "transformers==4.57.6",
+          "safetensors==0.7.0"
+        ],
+        "requirements.txt": [
+          "numpy==2.5.3; python_version >= \"3.12\"",
+          "numpy==2.4.6; python_version == \"3.11\"",
+          "numpy==2.2.6; python_version < \"3.11\"",
+          "jinja2==3.1.6",
+          "regex==2026.9.10",
+          "pyyaml==6.0.3",
+          "tqdm==4.70.1",
+          "requests==2.34.2",
+          "pillow==13.0.0; python_version >= \"3.11\"",
+          "pillow==12.3.0; python_version < \"3.11\"",
+          "psutil==7.2.2",
+          "zstandard==0.25.0",
+          "markupsafe==3.0.3",
+          "certifi==2026.10.19",
+          "truststore==0.10.5; python_version >= \"3.10\"",
+          "charset-normalizer==3.5.1",
+          "idna==3.20",
+          "urllib3==2.8.0",
+          "colorama==0.4.6; sys_platform == \"win32\""
+        ],
+        "requirements-build.txt": [
+          "cmake==4.4.3",
+          "ninja==1.13.2"
+        ],
+        "requirements-dev.txt": [
+          "pytest==9.1.1",
+          "textual==8.2.8"
+        ]
+      }
+    },
+    "P": {
+      "repo": "simplexai-labs/PolyStrata",
+      "commit": "2b9060ebf2fe396d4193a3034df4598163e769e0",
+      "tree": "68c5edd8c2d3ff9785612bc1397e41d46dfaff50",
+      "tracked_entries": 10625,
+      "vendored_notice_or_version_inventory": {
+        "LICENSE": "d614f9a8e3fd949d8ba5dec48c231941336bb875",
+        "docs/media/models/LICENSE": "1dd53d2a9d99e5f91113831a850276ef530cb9d2",
+        "engine/src/quant/UPSTREAM.md": "f28da9e7ac93c4686a648335bc06f383d24f58e3",
+        "engine/sycl/include/dpct/LICENSE.TXT": "a209b428a67176deb0a7de86ff6e883529127dea",
+        "engine/third_party/ggml/LICENSE": "e7dca554bcb802f98408383a864404e3aa4eacca",
+        "engine/third_party/ggml/VERSION.txt": "2fca13512b66f587c21a9ffd2c5e2bdad3917a3b",
+        "engine/third_party/gufo/NOTICE.md": "e10dbebd020279aafbceae6ed614deb58fb3b680",
+        "engine/third_party/libstrix/NOTICE.md": "c72538daf50a22d4842c4ef9ac992e4951fb0ef3",
+        "engine/third_party/sfnx/LICENSE": "fa235623848c3f5f1fdb232f6c24f16d88cf1a6e",
+        "engine/third_party/sfnx/NOTICE.md": "3ca833190796c35b797da04cfc98a4929fb12e48",
+        "engine/third_party/stb/LICENSE": "a55913c8d7d38f166ac989ed8be82a1753b8d81e",
+        "engine/third_party/stb/UPSTREAM.md": "d0a48104f87a26bcf6ca8789b6ee4ca9abb7ab08",
+        "engine/third_party/strata-ggml/LICENSE": "e7dca554bcb802f98408383a864404e3aa4eacca",
+        "engine/third_party/strata-ggml/UPSTREAM.md": "f035d11fa2a04f10e2fb0063ab2ca641ee851493",
+        "engine/third_party/strata-gguf-py/LICENSE": "76f67efdc6470081b512a8db5bf2b1d4962d9c3c",
+        "engine/third_party/strata-gguf-py/UPSTREAM.md": "655383f0032d3adc022cdbd044eb4218e79b76e8",
+        "engine/third_party/strata-gguf-py/converter/LICENSE": "e7dca554bcb802f98408383a864404e3aa4eacca",
+        "engine/third_party/strata-llama/LICENSE": "e7dca554bcb802f98408383a864404e3aa4eacca",
+        "engine/third_party/strata-llama/UPSTREAM.md": "c8b6a4b4038ff73f6db45c1e22f126c8ee4f0339",
+        "engine/third_party/strata-llama/cmake/license.cmake": "de066603ba5e99d0ae4633647e69ef435f6824fd",
+        "engine/third_party/strata-llama/licenses/LICENSE-jsonhpp": "b5a10275c1cdff6d2d1b4d84f51922d42499dec5",
+        "engine/third_party/strata-llama/vendor/hash/rotate-bits/LICENSE.md": "4a07c57f26755bfe13453ad4a23f8ebb8b3d3d92",
+        "engine/third_party/strata-llama/vendor/hash/sha256/LICENSE": "950b19483ab03709fc810c59a76c24666b99dab2",
+        "engine/third_party/strata-llama/vendor/hash/xxhash/LICENSE": "e4c5da7234eca7baad9a46f0b144e49ccad2e500",
+        "engine/third_party/xgrammar/3rdparty/dlpack/LICENSE": "20a9c8a7b4dce845c8bfa24bf5cd8fbd6beab479",
+        "engine/third_party/xgrammar/LICENSE": "261eeb9e9f8b2b4b0d119366dda99c6fd7d35c64",
+        "engine/third_party/xgrammar/NOTICE": "2d56df4754f7ebeba356393e69df5e2eef265232",
+        "engine/third_party/xgrammar/UPSTREAM.md": "bee44338e99873bdbfa9f6340a8cda09a6b5497c",
+        "engine/third_party/zstd-dec/LICENSE": "75800288cc243f164b9d130f125e2ffae28f8e39",
+        "terminal/data/dflash2-tuned/LICENSE": "d645695673349e3947e8e5ae42332d0ac3164cd7",
+        "terminal/data/dflash2-tuned/NOTICE.md": "d0f16706a7d7a2baaf2fc970f5e84429f7017d34",
+        "terminal/serve/web/fonts/OFL.txt": "723cd447edee83ed3bb07c3343f478d352aa7440",
+        "tools/packaging/notices/libatomic.txt": "3ccac96f5a25083e00d43a09143762516d8703b2",
+        "tools/packaging/notices/libz.txt": "104cbe6151ba14926464315667f50aa3b3284557"
+      },
+      "package_manifest_inventory": {
+        "engine/third_party/strata-gguf-py/pyproject.toml": "07e6f7fee82d3da7f870c2ad44969842a54131c2",
+        "terminal/crates/strata-gguf-preflight/Cargo.lock": "628a73de1902a7c215dae069c60e9109e33b2fef",
+        "terminal/crates/strata-gguf-preflight/Cargo.toml": "00089a8789c29f169eb061ba9059cf5915308cf8",
+        "terminal/integrations/harness/profile/package.json": "cc27350512408c8a130bca1226232e73031239ca",
+        "terminal/requirements-build.txt": "ebdef8ebb3174d696f5b4e332f6681aa9ba5f887",
+        "terminal/requirements-dev.txt": "164d960de320c7de2d3c92ef35097f8d67986835",
+        "terminal/requirements-monitor.txt": "4b3c206574d5359dc1beee72fb89ce2e56dfedc3",
+        "terminal/requirements-nvfp4-local.txt": "6d45392545fe2935c9a660c118e7404f8eb9e003",
+        "terminal/requirements.txt": "48aa3b907a8c10e3ac28e23abb59b9ed4ba82801"
+      },
+      "pinned_python_manifests": {
+        "requirements-monitor.txt": [
+          "textual==8.2.8"
+        ],
+        "requirements-nvfp4-local.txt": [
+          "torch==2.9.1; python_version < \"3.14\"",
+          "torch==2.14.1; python_version >= \"3.14\"",
+          "transformers==4.57.6",
+          "safetensors==0.7.0"
+        ],
+        "requirements.txt": [
+          "numpy==2.5.3; python_version >= \"3.12\"",
+          "numpy==2.4.6; python_version == \"3.11\"",
+          "numpy==2.2.6; python_version < \"3.11\"",
+          "jinja2==3.1.6",
+          "regex==2026.9.10",
+          "pyyaml==6.0.3",
+          "tqdm==4.70.1",
+          "requests==2.34.2",
+          "pillow==13.0.0; python_version >= \"3.11\"",
+          "pillow==12.3.0; python_version < \"3.11\"",
+          "psutil==7.2.2",
+          "markupsafe==3.0.3",
+          "certifi==2026.10.19",
+          "truststore==0.10.5; python_version >= \"3.10\"",
+          "charset-normalizer==3.5.1",
+          "idna==3.20",
+          "urllib3==2.8.0",
+          "colorama==0.4.6; sys_platform == \"win32\""
+        ],
+        "requirements-build.txt": [
+          "cmake==4.4.3",
+          "ninja==1.13.2"
+        ],
+        "requirements-dev.txt": [
+          "pytest==9.1.1",
+          "pytest-xdist==3.8.0",
+          "textual==8.2.8"
+        ]
+      }
+    },
+    "R": {
+      "repo": "Axiom3D-YT/PolyStrata",
+      "commit": "64d722b5d89ff3064ca8a7c70ecdcd9b05918188",
+      "tree": "e45d4018e5a3d269187c7f37f91446797c65e8bc",
+      "tracked_entries": 10524,
+      "vendored_notice_or_version_inventory": {
+        "LICENSE": "d614f9a8e3fd949d8ba5dec48c231941336bb875",
+        "docs/media/models/LICENSE": "1dd53d2a9d99e5f91113831a850276ef530cb9d2",
+        "engine/src/quant/UPSTREAM.md": "f28da9e7ac93c4686a648335bc06f383d24f58e3",
+        "engine/sycl/include/dpct/LICENSE.TXT": "a209b428a67176deb0a7de86ff6e883529127dea",
+        "engine/third_party/ggml/LICENSE": "e7dca554bcb802f98408383a864404e3aa4eacca",
+        "engine/third_party/ggml/VERSION.txt": "2fca13512b66f587c21a9ffd2c5e2bdad3917a3b",
+        "engine/third_party/gufo/NOTICE.md": "e10dbebd020279aafbceae6ed614deb58fb3b680",
+        "engine/third_party/libstrix/NOTICE.md": "c72538daf50a22d4842c4ef9ac992e4951fb0ef3",
+        "engine/third_party/sfnx/LICENSE": "fa235623848c3f5f1fdb232f6c24f16d88cf1a6e",
+        "engine/third_party/sfnx/NOTICE.md": "3ca833190796c35b797da04cfc98a4929fb12e48",
+        "engine/third_party/stb/LICENSE": "a55913c8d7d38f166ac989ed8be82a1753b8d81e",
+        "engine/third_party/stb/UPSTREAM.md": "d0a48104f87a26bcf6ca8789b6ee4ca9abb7ab08",
+        "engine/third_party/strata-ggml/LICENSE": "e7dca554bcb802f98408383a864404e3aa4eacca",
+        "engine/third_party/strata-ggml/UPSTREAM.md": "f035d11fa2a04f10e2fb0063ab2ca641ee851493",
+        "engine/third_party/strata-gguf-py/LICENSE": "76f67efdc6470081b512a8db5bf2b1d4962d9c3c",
+        "engine/third_party/strata-gguf-py/UPSTREAM.md": "655383f0032d3adc022cdbd044eb4218e79b76e8",
+        "engine/third_party/strata-gguf-py/converter/LICENSE": "e7dca554bcb802f98408383a864404e3aa4eacca",
+        "engine/third_party/strata-llama/LICENSE": "e7dca554bcb802f98408383a864404e3aa4eacca",
+        "engine/third_party/strata-llama/UPSTREAM.md": "c8b6a4b4038ff73f6db45c1e22f126c8ee4f0339",
+        "engine/third_party/strata-llama/cmake/license.cmake": "de066603ba5e99d0ae4633647e69ef435f6824fd",
+        "engine/third_party/strata-llama/licenses/LICENSE-jsonhpp": "b5a10275c1cdff6d2d1b4d84f51922d42499dec5",
+        "engine/third_party/strata-llama/vendor/hash/rotate-bits/LICENSE.md": "4a07c57f26755bfe13453ad4a23f8ebb8b3d3d92",
+        "engine/third_party/strata-llama/vendor/hash/sha256/LICENSE": "950b19483ab03709fc810c59a76c24666b99dab2",
+        "engine/third_party/strata-llama/vendor/hash/xxhash/LICENSE": "e4c5da7234eca7baad9a46f0b144e49ccad2e500",
+        "engine/third_party/xgrammar/3rdparty/dlpack/LICENSE": "20a9c8a7b4dce845c8bfa24bf5cd8fbd6beab479",
+        "engine/third_party/xgrammar/LICENSE": "261eeb9e9f8b2b4b0d119366dda99c6fd7d35c64",
+        "engine/third_party/xgrammar/NOTICE": "2d56df4754f7ebeba356393e69df5e2eef265232",
+        "engine/third_party/xgrammar/UPSTREAM.md": "bee44338e99873bdbfa9f6340a8cda09a6b5497c",
+        "engine/third_party/zstd-dec/LICENSE": "75800288cc243f164b9d130f125e2ffae28f8e39",
+        "terminal/data/dflash2-tuned/LICENSE": "d645695673349e3947e8e5ae42332d0ac3164cd7",
+        "terminal/data/dflash2-tuned/NOTICE.md": "d0f16706a7d7a2baaf2fc970f5e84429f7017d34",
+        "terminal/serve/web/fonts/OFL.txt": "723cd447edee83ed3bb07c3343f478d352aa7440",
+        "tools/packaging/notices/libatomic.txt": "3ccac96f5a25083e00d43a09143762516d8703b2",
+        "tools/packaging/notices/libz.txt": "104cbe6151ba14926464315667f50aa3b3284557"
+      },
+      "package_manifest_inventory": {
+        "engine/third_party/strata-gguf-py/pyproject.toml": "07e6f7fee82d3da7f870c2ad44969842a54131c2",
+        "terminal/crates/strata-gguf-preflight/Cargo.lock": "628a73de1902a7c215dae069c60e9109e33b2fef",
+        "terminal/crates/strata-gguf-preflight/Cargo.toml": "00089a8789c29f169eb061ba9059cf5915308cf8",
+        "terminal/integrations/harness/profile/package.json": "cc27350512408c8a130bca1226232e73031239ca",
+        "terminal/requirements-build.txt": "ebdef8ebb3174d696f5b4e332f6681aa9ba5f887",
+        "terminal/requirements-dev.txt": "164d960de320c7de2d3c92ef35097f8d67986835",
+        "terminal/requirements-monitor.txt": "4b3c206574d5359dc1beee72fb89ce2e56dfedc3",
+        "terminal/requirements-nvfp4-local.txt": "6d45392545fe2935c9a660c118e7404f8eb9e003",
+        "terminal/requirements.txt": "48aa3b907a8c10e3ac28e23abb59b9ed4ba82801"
+      },
+      "pinned_python_manifests": {
+        "requirements-monitor.txt": [
+          "textual==8.2.8"
+        ],
+        "requirements-nvfp4-local.txt": [
+          "torch==2.9.1; python_version < \"3.14\"",
+          "torch==2.14.1; python_version >= \"3.14\"",
+          "transformers==4.57.6",
+          "safetensors==0.7.0"
+        ],
+        "requirements.txt": [
+          "numpy==2.5.3; python_version >= \"3.12\"",
+          "numpy==2.4.6; python_version == \"3.11\"",
+          "numpy==2.2.6; python_version < \"3.11\"",
+          "jinja2==3.1.6",
+          "regex==2026.9.10",
+          "pyyaml==6.0.3",
+          "tqdm==4.70.1",
+          "requests==2.34.2",
+          "pillow==13.0.0; python_version >= \"3.11\"",
+          "pillow==12.3.0; python_version < \"3.11\"",
+          "psutil==7.2.2",
+          "markupsafe==3.0.3",
+          "certifi==2026.10.19",
+          "truststore==0.10.5; python_version >= \"3.10\"",
+          "charset-normalizer==3.5.1",
+          "idna==3.20",
+          "urllib3==2.8.0",
+          "colorama==0.4.6; sys_platform == \"win32\""
+        ],
+        "requirements-build.txt": [
+          "cmake==4.4.3",
+          "ninja==1.13.2"
+        ],
+        "requirements-dev.txt": [
+          "pytest==9.1.1",
+          "pytest-xdist==3.8.0",
+          "textual==8.2.8"
+        ]
+      }
+    }
+  },
+  "release_vs_main": {
+    "S": {
+      "latest_published": "v0.2.40",
+      "published_utc": "2026-12-23T02:47:16Z",
+      "peeled_sha": "715c2c3b1d19d4b87b1a930e20a3286d25765d11"
+    },
+    "P": {
+      "latest_published": "v0.2.20-poly.16",
+      "published_utc": "2026-12-17T15:43:51Z",
+      "peeled_sha": "bb3381bda362cfac82dd15ae5ff791f95672f9ce"
+    }
+  },
+  "archive_comparison": {
+    "ref": "refs/pull/890/head",
+    "matched": {
+      "exact": 10488,
+      "only_crlf": 34,
+      "modified": 2
+    },
+    "ignored_local_extra_count": 7274,
+    "of_which_venv": 7134,
+    "source_overlay": [
+      {
+        "path": "engine/src/poly/nemochonk.cpp",
+        "from_git_blob": "4e814bf9e64e891fd8dc1ff551d8809fc35d0588",
+        "source_zip_sha256": "df97094b37e708d5d77ef490932e17770ecf865a982c0cc1fa96e1234b9b5e59"
+      },
+      {
+        "path": "engine/src/poly/nemochonk.hpp",
+        "from_git_blob": "6143276658ecb6f02ed9584e1623d7e3de951a20",
+        "source_zip_sha256": "51b88da05151eb8cca87f2cd99ef38655c0aa78b45ef0a064e609d5af6b7298a"
+      },
+      {
+        "path": "engine/src/poly/nemochonk_vnni.hpp",
+        "from_git_blob": null,
+        "source_zip_sha256": "1839f705a91c6190cc0a7a1ffd3c1929adff83e4d4f4cdc4cb1deef84bea8e07"
+      }
+    ]
+  },
+  "checks": [
+    {
+      "case": "original CLI help",
+      "result": "pass",
+      "inference": false
+    },
+    {
+      "case": "Poly main PinnedDoubleUploader",
+      "result": "pass",
+      "mock_gpu": true
+    },
+    {
+      "case": "Poly main + archive BasinKV host tests",
+      "result": "both pass",
+      "gpu": false
+    }
+  ],
+  "evidence": [
+    {
+      "repo": "S",
+      "path": "engine/src/nemochonk/CMakeLists.txt",
+      "start": 25,
+      "end": 28,
+      "url": "https://github.com/Niko1221/Strata/blob/715c2c3b1d19d4b87b1a930e20a3286d25765d11/engine/src/nemochonk/CMakeLists.txt#L25-L28"
+    },
+    {
+      "repo": "S",
+      "path": "engine/src/nemochonk/CMakeLists.txt",
+      "start": 130,
+      "end": 142,
+      "url": "https://github.com/Niko1221/Strata/blob/715c2c3b1d19d4b87b1a930e20a3286d25765d11/engine/src/nemochonk/CMakeLists.txt#L130-L142"
+    },
+    {
+      "repo": "S",
+      "path": "engine/src/nemochonk/CMakeLists.txt",
+      "start": 178,
+      "end": 195,
+      "url": "https://github.com/Niko1221/Strata/blob/715c2c3b1d19d4b87b1a930e20a3286d25765d11/engine/src/nemochonk/CMakeLists.txt#L178-L195"
+    },
+    {
+      "repo": "S",
+      "path": "engine/src/nemochonk/CMakeLists.txt",
+      "start": 209,
+      "end": 225,
+      "url": "https://github.com/Niko1221/Strata/blob/715c2c3b1d19d4b87b1a930e20a3286d25765d11/engine/src/nemochonk/CMakeLists.txt#L209-L225"
+    },
+    {
+      "repo": "S",
+      "path": "engine/src/nemochonk/nc_config.hpp",
+      "start": 422,
+      "end": 456,
+      "url": "https://github.com/Niko1221/Strata/blob/715c2c3b1d19d4b87b1a930e20a3286d25765d11/engine/src/nemochonk/nc_config.hpp#L422-L456"
+    },
+    {
+      "repo": "S",
+      "path": "engine/src/nemochonk/ncx/ncx_pack.cpp",
+      "start": 324,
+      "end": 360,
+      "url": "https://github.com/Niko1221/Strata/blob/715c2c3b1d19d4b87b1a930e20a3286d25765d11/engine/src/nemochonk/ncx/ncx_pack.cpp#L324-L360"
+    },
+    {
+      "repo": "S",
+      "path": "engine/src/nemochonk/ncx/ncx_pack.cpp",
+      "start": 547,
+      "end": 600,
+      "url": "https://github.com/Niko1221/Strata/blob/715c2c3b1d19d4b87b1a930e20a3286d25765d11/engine/src/nemochonk/ncx/ncx_pack.cpp#L547-L600"
+    },
+    {
+      "repo": "S",
+      "path": "engine/src/nemochonk/nc_cpu_mxfp4.cpp",
+      "start": 501,
+      "end": 536,
+      "url": "https://github.com/Niko1221/Strata/blob/715c2c3b1d19d4b87b1a930e20a3286d25765d11/engine/src/nemochonk/nc_cpu_mxfp4.cpp#L501-L536"
+    },
+    {
+      "repo": "S",
+      "path": "engine/src/nemochonk/nc_cpu_mxfp4.cpp",
+      "start": 638,
+      "end": 716,
+      "url": "https://github.com/Niko1221/Strata/blob/715c2c3b1d19d4b87b1a930e20a3286d25765d11/engine/src/nemochonk/nc_cpu_mxfp4.cpp#L638-L716"
+    },
+    {
+      "repo": "S",
+      "path": "engine/src/core/cpu_moe_pool.cpp",
+      "start": 195,
+      "end": 234,
+      "url": "https://github.com/Niko1221/Strata/blob/715c2c3b1d19d4b87b1a930e20a3286d25765d11/engine/src/core/cpu_moe_pool.cpp#L195-L234"
+    },
+    {
+      "repo": "S",
+      "path": "engine/src/core/expert_cache.cpp",
+      "start": 177,
+      "end": 206,
+      "url": "https://github.com/Niko1221/Strata/blob/715c2c3b1d19d4b87b1a930e20a3286d25765d11/engine/src/core/expert_cache.cpp#L177-L206"
+    },
+    {
+      "repo": "S",
+      "path": "engine/src/core/expert_cache.cpp",
+      "start": 275,
+      "end": 296,
+      "url": "https://github.com/Niko1221/Strata/blob/715c2c3b1d19d4b87b1a930e20a3286d25765d11/engine/src/core/expert_cache.cpp#L275-L296"
+    },
+    {
+      "repo": "S",
+      "path": "engine/src/core/expert_cache.cpp",
+      "start": 381,
+      "end": 416,
+      "url": "https://github.com/Niko1221/Strata/blob/715c2c3b1d19d4b87b1a930e20a3286d25765d11/engine/src/core/expert_cache.cpp#L381-L416"
+    },
+    {
+      "repo": "S",
+      "path": "engine/src/nemochonk/nc_engine.cu",
+      "start": 285,
+      "end": 311,
+      "url": "https://github.com/Niko1221/Strata/blob/715c2c3b1d19d4b87b1a930e20a3286d25765d11/engine/src/nemochonk/nc_engine.cu#L285-L311"
+    },
+    {
+      "repo": "S",
+      "path": "engine/src/nemochonk/nc_engine.cu",
+      "start": 838,
+      "end": 859,
+      "url": "https://github.com/Niko1221/Strata/blob/715c2c3b1d19d4b87b1a930e20a3286d25765d11/engine/src/nemochonk/nc_engine.cu#L838-L859"
+    },
+    {
+      "repo": "S",
+      "path": "engine/src/nemochonk/nc_engine.cu",
+      "start": 1355,
+      "end": 1395,
+      "url": "https://github.com/Niko1221/Strata/blob/715c2c3b1d19d4b87b1a930e20a3286d25765d11/engine/src/nemochonk/nc_engine.cu#L1355-L1395"
+    },
+    {
+      "repo": "S",
+      "path": "engine/src/core/graph.cpp",
+      "start": 47,
+      "end": 80,
+      "url": "https://github.com/Niko1221/Strata/blob/715c2c3b1d19d4b87b1a930e20a3286d25765d11/engine/src/core/graph.cpp#L47-L80"
+    },
+    {
+      "repo": "S",
+      "path": "engine/src/core/graph.cpp",
+      "start": 104,
+      "end": 143,
+      "url": "https://github.com/Niko1221/Strata/blob/715c2c3b1d19d4b87b1a930e20a3286d25765d11/engine/src/core/graph.cpp#L104-L143"
+    },
+    {
+      "repo": "S",
+      "path": "engine/src/nemochonk/nc_engine.cu",
+      "start": 660,
+      "end": 695,
+      "url": "https://github.com/Niko1221/Strata/blob/715c2c3b1d19d4b87b1a930e20a3286d25765d11/engine/src/nemochonk/nc_engine.cu#L660-L695"
+    },
+    {
+      "repo": "S",
+      "path": "engine/src/nemochonk/ncx/ncx_expert_bw.inc",
+      "start": 24,
+      "end": 40,
+      "url": "https://github.com/Niko1221/Strata/blob/715c2c3b1d19d4b87b1a930e20a3286d25765d11/engine/src/nemochonk/ncx/ncx_expert_bw.inc#L24-L40"
+    },
+    {
+      "repo": "S",
+      "path": "engine/src/nemochonk/ncx/ncx_expert_bw_big.inc",
+      "start": 91,
+      "end": 108,
+      "url": "https://github.com/Niko1221/Strata/blob/715c2c3b1d19d4b87b1a930e20a3286d25765d11/engine/src/nemochonk/ncx/ncx_expert_bw_big.inc#L91-L108"
+    },
+    {
+      "repo": "S",
+      "path": "engine/src/nemochonk/ncx/ncx_arch.hpp",
+      "start": 105,
+      "end": 119,
+      "url": "https://github.com/Niko1221/Strata/blob/715c2c3b1d19d4b87b1a930e20a3286d25765d11/engine/src/nemochonk/ncx/ncx_arch.hpp#L105-L119"
+    },
+    {
+      "repo": "S",
+      "path": "engine/src/nemochonk/ncx/ncx_arch.hpp",
+      "start": 187,
+      "end": 207,
+      "url": "https://github.com/Niko1221/Strata/blob/715c2c3b1d19d4b87b1a930e20a3286d25765d11/engine/src/nemochonk/ncx/ncx_arch.hpp#L187-L207"
+    },
+    {
+      "repo": "S",
+      "path": "engine/src/nemochonk/nc_main.cpp",
+      "start": 650,
+      "end": 665,
+      "url": "https://github.com/Niko1221/Strata/blob/715c2c3b1d19d4b87b1a930e20a3286d25765d11/engine/src/nemochonk/nc_main.cpp#L650-L665"
+    },
+    {
+      "repo": "S",
+      "path": "engine/src/nemochonk/nc_engine.cu",
+      "start": 4765,
+      "end": 4812,
+      "url": "https://github.com/Niko1221/Strata/blob/715c2c3b1d19d4b87b1a930e20a3286d25765d11/engine/src/nemochonk/nc_engine.cu#L4765-L4812"
+    },
+    {
+      "repo": "S",
+      "path": "engine/src/nemochonk/nc_engine.cu",
+      "start": 4281,
+      "end": 4307,
+      "url": "https://github.com/Niko1221/Strata/blob/715c2c3b1d19d4b87b1a930e20a3286d25765d11/engine/src/nemochonk/nc_engine.cu#L4281-L4307"
+    },
+    {
+      "repo": "S",
+      "path": "engine/src/nemochonk/NOTICE.md",
+      "start": 3,
+      "end": 16,
+      "url": "https://github.com/Niko1221/Strata/blob/715c2c3b1d19d4b87b1a930e20a3286d25765d11/engine/src/nemochonk/NOTICE.md#L3-L16"
+    },
+    {
+      "repo": "P",
+      "path": "engine/CMakeLists.txt",
+      "start": 643,
+      "end": 653,
+      "url": "https://github.com/simplexai-labs/PolyStrata/blob/2b9060ebf2fe396d4193a3034df4598163e769e0/engine/CMakeLists.txt#L643-L653"
+    },
+    {
+      "repo": "P",
+      "path": "engine/cmake/strata_poly.cmake",
+      "start": 275,
+      "end": 291,
+      "url": "https://github.com/simplexai-labs/PolyStrata/blob/2b9060ebf2fe396d4193a3034df4598163e769e0/engine/cmake/strata_poly.cmake#L275-L291"
+    },
+    {
+      "repo": "P",
+      "path": "engine/cmake/strata_poly.cmake",
+      "start": 507,
+      "end": 528,
+      "url": "https://github.com/simplexai-labs/PolyStrata/blob/2b9060ebf2fe396d4193a3034df4598163e769e0/engine/cmake/strata_poly.cmake#L507-L528"
+    },
+    {
+      "repo": "P",
+      "path": "engine/CMakeLists.txt",
+      "start": 89,
+      "end": 94,
+      "url": "https://github.com/simplexai-labs/PolyStrata/blob/2b9060ebf2fe396d4193a3034df4598163e769e0/engine/CMakeLists.txt#L89-L94"
+    },
+    {
+      "repo": "P",
+      "path": "engine/src/poly/engine.cpp",
+      "start": 8289,
+      "end": 8334,
+      "url": "https://github.com/simplexai-labs/PolyStrata/blob/2b9060ebf2fe396d4193a3034df4598163e769e0/engine/src/poly/engine.cpp#L8289-L8334"
+    },
+    {
+      "repo": "P",
+      "path": "engine/src/poly/engine.cpp",
+      "start": 8474,
+      "end": 8492,
+      "url": "https://github.com/simplexai-labs/PolyStrata/blob/2b9060ebf2fe396d4193a3034df4598163e769e0/engine/src/poly/engine.cpp#L8474-L8492"
+    },
+    {
+      "repo": "R",
+      "path": "engine/src/poly/engine.cpp",
+      "start": 5706,
+      "end": 5716,
+      "url": "https://github.com/Axiom3D-YT/PolyStrata/blob/64d722b5d89ff3064ca8a7c70ecdcd9b05918188/engine/src/poly/engine.cpp#L5706-L5716"
+    },
+    {
+      "repo": "R",
+      "path": "engine/cmake/strata_poly.cmake",
+      "start": 440,
+      "end": 445,
+      "url": "https://github.com/Axiom3D-YT/PolyStrata/blob/64d722b5d89ff3064ca8a7c70ecdcd9b05918188/engine/cmake/strata_poly.cmake#L440-L445"
+    },
+    {
+      "repo": "R",
+      "path": "engine/cmake/strata_poly.cmake",
+      "start": 549,
+      "end": 558,
+      "url": "https://github.com/Axiom3D-YT/PolyStrata/blob/64d722b5d89ff3064ca8a7c70ecdcd9b05918188/engine/cmake/strata_poly.cmake#L549-L558"
+    },
+    {
+      "repo": "P",
+      "path": "engine/src/poly/engine.cpp",
+      "start": 9943,
+      "end": 9973,
+      "url": "https://github.com/simplexai-labs/PolyStrata/blob/2b9060ebf2fe396d4193a3034df4598163e769e0/engine/src/poly/engine.cpp#L9943-L9973"
+    },
+    {
+      "repo": "P",
+      "path": "engine/src/poly/engine.cpp",
+      "start": 10970,
+      "end": 11004,
+      "url": "https://github.com/simplexai-labs/PolyStrata/blob/2b9060ebf2fe396d4193a3034df4598163e769e0/engine/src/poly/engine.cpp#L10970-L11004"
+    },
+    {
+      "repo": "P",
+      "path": "engine/src/poly/engine.cpp",
+      "start": 20820,
+      "end": 20844,
+      "url": "https://github.com/simplexai-labs/PolyStrata/blob/2b9060ebf2fe396d4193a3034df4598163e769e0/engine/src/poly/engine.cpp#L20820-L20844"
+    },
+    {
+      "repo": "P",
+      "path": "engine/src/poly/engine.cpp",
+      "start": 24906,
+      "end": 24941,
+      "url": "https://github.com/simplexai-labs/PolyStrata/blob/2b9060ebf2fe396d4193a3034df4598163e769e0/engine/src/poly/engine.cpp#L24906-L24941"
+    },
+    {
+      "repo": "P",
+      "path": "engine/src/poly/cpu_experts.cpp",
+      "start": 67,
+      "end": 88,
+      "url": "https://github.com/simplexai-labs/PolyStrata/blob/2b9060ebf2fe396d4193a3034df4598163e769e0/engine/src/poly/cpu_experts.cpp#L67-L88"
+    },
+    {
+      "repo": "R",
+      "path": "docs/NEMOCHONK.md",
+      "start": 7,
+      "end": 22,
+      "url": "https://github.com/Axiom3D-YT/PolyStrata/blob/64d722b5d89ff3064ca8a7c70ecdcd9b05918188/docs/NEMOCHONK.md#L7-L22"
+    },
+    {
+      "repo": "P",
+      "path": "engine/src/poly/spill.cpp",
+      "start": 86,
+      "end": 124,
+      "url": "https://github.com/simplexai-labs/PolyStrata/blob/2b9060ebf2fe396d4193a3034df4598163e769e0/engine/src/poly/spill.cpp#L86-L124"
+    },
+    {
+      "repo": "P",
+      "path": "engine/src/poly/spill.cpp",
+      "start": 321,
+      "end": 349,
+      "url": "https://github.com/simplexai-labs/PolyStrata/blob/2b9060ebf2fe396d4193a3034df4598163e769e0/engine/src/poly/spill.cpp#L321-L349"
+    },
+    {
+      "repo": "P",
+      "path": "engine/src/poly/cold_lut_cache.hpp",
+      "start": 14,
+      "end": 32,
+      "url": "https://github.com/simplexai-labs/PolyStrata/blob/2b9060ebf2fe396d4193a3034df4598163e769e0/engine/src/poly/cold_lut_cache.hpp#L14-L32"
+    },
+    {
+      "repo": "P",
+      "path": "terminal/serve/server.py",
+      "start": 17534,
+      "end": 17542,
+      "url": "https://github.com/simplexai-labs/PolyStrata/blob/2b9060ebf2fe396d4193a3034df4598163e769e0/terminal/serve/server.py#L17534-L17542"
+    },
+    {
+      "repo": "P",
+      "path": "terminal/serve/server.py",
+      "start": 17713,
+      "end": 17749,
+      "url": "https://github.com/simplexai-labs/PolyStrata/blob/2b9060ebf2fe396d4193a3034df4598163e769e0/terminal/serve/server.py#L17713-L17749"
+    },
+    {
+      "repo": "P",
+      "path": "terminal/serve/responses.py",
+      "start": 1,
+      "end": 22,
+      "url": "https://github.com/simplexai-labs/PolyStrata/blob/2b9060ebf2fe396d4193a3034df4598163e769e0/terminal/serve/responses.py#L1-L22"
+    },
+    {
+      "repo": "P",
+      "path": "engine/src/poly/grammar.cpp",
+      "start": 36,
+      "end": 71,
+      "url": "https://github.com/simplexai-labs/PolyStrata/blob/2b9060ebf2fe396d4193a3034df4598163e769e0/engine/src/poly/grammar.cpp#L36-L71"
+    },
+    {
+      "repo": "P",
+      "path": "engine/cmake/strata_poly.cmake",
+      "start": 59,
+      "end": 67,
+      "url": "https://github.com/simplexai-labs/PolyStrata/blob/2b9060ebf2fe396d4193a3034df4598163e769e0/engine/cmake/strata_poly.cmake#L59-L67"
+    },
+    {
+      "repo": "R",
+      "path": "docs/NEMOCHONK.md",
+      "start": 87,
+      "end": 100,
+      "url": "https://github.com/Axiom3D-YT/PolyStrata/blob/64d722b5d89ff3064ca8a7c70ecdcd9b05918188/docs/NEMOCHONK.md#L87-L100"
+    },
+    {
+      "repo": "R",
+      "path": "docs/NEMOCHONK.md",
+      "start": 96,
+      "end": 105,
+      "url": "https://github.com/Axiom3D-YT/PolyStrata/blob/64d722b5d89ff3064ca8a7c70ecdcd9b05918188/docs/NEMOCHONK.md#L96-L105"
+    },
+    {
+      "repo": "S",
+      "path": "LICENSE",
+      "start": 1,
+      "end": 19,
+      "url": "https://github.com/Niko1221/Strata/blob/715c2c3b1d19d4b87b1a930e20a3286d25765d11/LICENSE#L1-L19"
+    },
+    {
+      "repo": "P",
+      "path": "LICENSE",
+      "start": 1,
+      "end": 22,
+      "url": "https://github.com/simplexai-labs/PolyStrata/blob/2b9060ebf2fe396d4193a3034df4598163e769e0/LICENSE#L1-L22"
+    },
+    {
+      "repo": "P",
+      "path": "engine/src/quant/UPSTREAM.md",
+      "start": 3,
+      "end": 12,
+      "url": "https://github.com/simplexai-labs/PolyStrata/blob/2b9060ebf2fe396d4193a3034df4598163e769e0/engine/src/quant/UPSTREAM.md#L3-L12"
+    },
+    {
+      "repo": "P",
+      "path": "engine/third_party/strata-ggml/UPSTREAM.md",
+      "start": 3,
+      "end": 15,
+      "url": "https://github.com/simplexai-labs/PolyStrata/blob/2b9060ebf2fe396d4193a3034df4598163e769e0/engine/third_party/strata-ggml/UPSTREAM.md#L3-L15"
+    },
+    {
+      "repo": "P",
+      "path": "engine/third_party/strata-gguf-py/UPSTREAM.md",
+      "start": 3,
+      "end": 12,
+      "url": "https://github.com/simplexai-labs/PolyStrata/blob/2b9060ebf2fe396d4193a3034df4598163e769e0/engine/third_party/strata-gguf-py/UPSTREAM.md#L3-L12"
+    },
+    {
+      "repo": "S",
+      "path": "engine/third_party/strata-gguf-py/UPSTREAM.md",
+      "start": 3,
+      "end": 12,
+      "url": "https://github.com/Niko1221/Strata/blob/715c2c3b1d19d4b87b1a930e20a3286d25765d11/engine/third_party/strata-gguf-py/UPSTREAM.md#L3-L12"
+    },
+    {
+      "repo": "P",
+      "path": "engine/third_party/strata-llama/UPSTREAM.md",
+      "start": 3,
+      "end": 16,
+      "url": "https://github.com/simplexai-labs/PolyStrata/blob/2b9060ebf2fe396d4193a3034df4598163e769e0/engine/third_party/strata-llama/UPSTREAM.md#L3-L16"
+    },
+    {
+      "repo": "S",
+      "path": "engine/third_party/stb/UPSTREAM.md",
+      "start": 3,
+      "end": 15,
+      "url": "https://github.com/Niko1221/Strata/blob/715c2c3b1d19d4b87b1a930e20a3286d25765d11/engine/third_party/stb/UPSTREAM.md#L3-L15"
+    },
+    {
+      "repo": "P",
+      "path": "engine/third_party/xgrammar/UPSTREAM.md",
+      "start": 3,
+      "end": 15,
+      "url": "https://github.com/simplexai-labs/PolyStrata/blob/2b9060ebf2fe396d4193a3034df4598163e769e0/engine/third_party/xgrammar/UPSTREAM.md#L3-L15"
+    },
+    {
+      "repo": "P",
+      "path": "engine/third_party/zstd-dec/LICENSE",
+      "start": 1,
+      "end": 24,
+      "url": "https://github.com/simplexai-labs/PolyStrata/blob/2b9060ebf2fe396d4193a3034df4598163e769e0/engine/third_party/zstd-dec/LICENSE#L1-L24"
+    },
+    {
+      "repo": "P",
+      "path": "engine/third_party/gufo/NOTICE.md",
+      "start": 1,
+      "end": 11,
+      "url": "https://github.com/simplexai-labs/PolyStrata/blob/2b9060ebf2fe396d4193a3034df4598163e769e0/engine/third_party/gufo/NOTICE.md#L1-L11"
+    },
+    {
+      "repo": "P",
+      "path": "engine/third_party/libstrix/NOTICE.md",
+      "start": 1,
+      "end": 7,
+      "url": "https://github.com/simplexai-labs/PolyStrata/blob/2b9060ebf2fe396d4193a3034df4598163e769e0/engine/third_party/libstrix/NOTICE.md#L1-L7"
+    },
+    {
+      "repo": "P",
+      "path": "engine/third_party/sfnx/NOTICE.md",
+      "start": 1,
+      "end": 13,
+      "url": "https://github.com/simplexai-labs/PolyStrata/blob/2b9060ebf2fe396d4193a3034df4598163e769e0/engine/third_party/sfnx/NOTICE.md#L1-L13"
+    },
+    {
+      "repo": "P",
+      "path": "engine/sycl/include/dpct/LICENSE.TXT",
+      "start": 1,
+      "end": 7,
+      "url": "https://github.com/simplexai-labs/PolyStrata/blob/2b9060ebf2fe396d4193a3034df4598163e769e0/engine/sycl/include/dpct/LICENSE.TXT#L1-L7"
+    },
+    {
+      "repo": "P",
+      "path": "terminal/data/experimental-speed-projection/README.md",
+      "start": 7,
+      "end": 21,
+      "url": "https://github.com/simplexai-labs/PolyStrata/blob/2b9060ebf2fe396d4193a3034df4598163e769e0/terminal/data/experimental-speed-projection/README.md#L7-L21"
+    },
+    {
+      "repo": "R",
+      "path": "terminal/data/dflash2-tuned/NOTICE.md",
+      "start": 1,
+      "end": 11,
+      "url": "https://github.com/Axiom3D-YT/PolyStrata/blob/64d722b5d89ff3064ca8a7c70ecdcd9b05918188/terminal/data/dflash2-tuned/NOTICE.md#L1-L11"
+    },
+    {
+      "repo": "S",
+      "path": "engine/src/nemochonk/CMakeLists.txt",
+      "start": 54,
+      "end": 72,
+      "url": "https://github.com/Niko1221/Strata/blob/715c2c3b1d19d4b87b1a930e20a3286d25765d11/engine/src/nemochonk/CMakeLists.txt#L54-L72"
+    },
+    {
+      "repo": "S",
+      "path": "engine/src/nemochonk/CMakeLists.txt",
+      "start": 131,
+      "end": 141,
+      "url": "https://github.com/Niko1221/Strata/blob/715c2c3b1d19d4b87b1a930e20a3286d25765d11/engine/src/nemochonk/CMakeLists.txt#L131-L141"
+    },
+    {
+      "repo": "S",
+      "path": "tools/packaging/notices/nvidia-cuda-runtime.txt",
+      "start": 1,
+      "end": 10,
+      "url": "https://github.com/Niko1221/Strata/blob/715c2c3b1d19d4b87b1a930e20a3286d25765d11/tools/packaging/notices/nvidia-cuda-runtime.txt#L1-L10"
+    },
+    {
+      "repo": "P",
+      "path": "terminal/requirements.txt",
+      "start": 1,
+      "end": 26,
+      "url": "https://github.com/simplexai-labs/PolyStrata/blob/2b9060ebf2fe396d4193a3034df4598163e769e0/terminal/requirements.txt#L1-L26"
+    },
+    {
+      "repo": "S",
+      "path": "terminal/requirements.txt",
+      "start": 15,
+      "end": 26,
+      "url": "https://github.com/Niko1221/Strata/blob/715c2c3b1d19d4b87b1a930e20a3286d25765d11/terminal/requirements.txt#L15-L26"
+    },
+    {
+      "repo": "S",
+      "path": "docs/NEMOCHONK.md",
+      "start": 135,
+      "end": 155,
+      "url": "https://github.com/Niko1221/Strata/blob/715c2c3b1d19d4b87b1a930e20a3286d25765d11/docs/NEMOCHONK.md#L135-L155"
+    },
+    {
+      "repo": "S",
+      "path": "engine/src/nemochonk/ncx/ncx_arch.hpp",
+      "start": 188,
+      "end": 207,
+      "url": "https://github.com/Niko1221/Strata/blob/715c2c3b1d19d4b87b1a930e20a3286d25765d11/engine/src/nemochonk/ncx/ncx_arch.hpp#L188-L207"
+    },
+    {
+      "repo": "R",
+      "path": "docs/NEMOCHONK.md",
+      "start": 124,
+      "end": 136,
+      "url": "https://github.com/Axiom3D-YT/PolyStrata/blob/64d722b5d89ff3064ca8a7c70ecdcd9b05918188/docs/NEMOCHONK.md#L124-L136"
+    },
+    {
+      "repo": "P",
+      "path": "docs/BENCHMARK_UNIFIED_REPORT.md",
+      "start": 1,
+      "end": 23,
+      "url": "https://github.com/simplexai-labs/PolyStrata/blob/2b9060ebf2fe396d4193a3034df4598163e769e0/docs/BENCHMARK_UNIFIED_REPORT.md#L1-L23"
+    },
+    {
+      "repo": "P",
+      "path": "docs/BENCHMARK_UNIFIED_REPORT.md",
+      "start": 39,
+      "end": 51,
+      "url": "https://github.com/simplexai-labs/PolyStrata/blob/2b9060ebf2fe396d4193a3034df4598163e769e0/docs/BENCHMARK_UNIFIED_REPORT.md#L39-L51"
+    },
+    {
+      "repo": "S",
+      "path": "docs/BENCHMARK_PROTOCOL.md",
+      "start": 3,
+      "end": 18,
+      "url": "https://github.com/Niko1221/Strata/blob/715c2c3b1d19d4b87b1a930e20a3286d25765d11/docs/BENCHMARK_PROTOCOL.md#L3-L18"
+    },
+    {
+      "repo": "S",
+      "path": "docs/BENCHMARK_PROTOCOL.md",
+      "start": 37,
+      "end": 58,
+      "url": "https://github.com/Niko1221/Strata/blob/715c2c3b1d19d4b87b1a930e20a3286d25765d11/docs/BENCHMARK_PROTOCOL.md#L37-L58"
+    }
+  ],
+  "not_verified": [
+    "production artifact dependency licenses for exact linked DLL/wheels",
+    "Windows/MSVC/target GPU",
+    "same-model decode, MTP quality, long actual context or 200 tok/s"
+  ]
+}

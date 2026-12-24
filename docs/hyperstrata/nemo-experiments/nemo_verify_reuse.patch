@@ -1,0 +1,32 @@
+--- a/engine/src/poly/nemochonk.cpp
++++ b/engine/src/poly/nemochonk.cpp
+@@ -1800,7 +1800,17 @@
+ 
+     std::vector<CpuExpert> cpu_jobs;
+     cpu_jobs.reserve((size_t) n * (size_t) n_used_);
++    // Experimental: in a short trunk verify window, all resident up projections
++    // of one token use exactly the same latent input. The downs have their own
++    // xq_hid_ storage. Preserve launch stream, quantizer and accumulation order.
++    static const bool verify_q8_once = [] {
++        const char* v = std::getenv("STRATA_NEMO_VERIFY_Q8_ONCE");
++        return v && v[0] == '1' && v[1] == '\0';
++    }();
++    const bool reuse_up_q8 = verify_q8_once && draft_ && windowed_ && !block_pass_ &&
++                              il < n_layer_ && n >= 2 && n < 64;
+     for (int t = 0; t < n; ++t) {
++        bool up_q8_ready = false;
+         for (int k = 0; k < n_used_; ++k) {
+             const int e = ids[(size_t) t * n_used_ + k];
+             const float w = ws[(size_t) t * n_used_ + k];
+@@ -1811,7 +1821,10 @@
+                 ++stats_.gpu_experts;
+                 const uint8_t* up = L.slot[(size_t) e];
+                 const uint8_t* down = up + L.gu2();
+-                kernels::native_quantize_q8_1(latent_in_ + (size_t) t * latent_, xq_lat_, latent_, 1, st_);
++                if (!reuse_up_q8 || !up_q8_ready) {
++                    kernels::native_quantize_q8_1(latent_in_ + (size_t) t * latent_, xq_lat_, latent_, 1, st_);
++                    up_q8_ready = true;
++                }
+                 kernels::native_mmvq((int) L.gu_type, up, xq_lat_, hid_, latent_, n_ff_expert_, 1, st_);
+                 nemochonk::sqrelu_clamp(hid_, hid_, n_ff_expert_, 16.0f, st_);
+                 kernels::native_quantize_q8_1(hid_, xq_hid_, n_ff_expert_, 1, st_);

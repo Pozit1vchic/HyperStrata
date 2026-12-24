@@ -1,0 +1,28 @@
+#pragma code_page(65001)
+1 ICON DISCARDABLE "@HYPERSTRATA_ICON_PATH@"
+
+1 VERSIONINFO
+FILEVERSION @HYPERSTRATA_WIN_VERSION@
+PRODUCTVERSION @HYPERSTRATA_WIN_VERSION@
+FILEFLAGSMASK 0x3fL
+FILEFLAGS 0x0L
+FILEOS 0x40004L
+FILETYPE 0x1L
+FILESUBTYPE 0x0L
+BEGIN
+    BLOCK "StringFileInfo"
+    BEGIN
+        BLOCK "040904B0"
+        BEGIN
+            VALUE "FileDescription", "HyperStrata native inference"
+            VALUE "FileVersion", "@HYPERSTRATA_PRODUCT_VERSION@"
+            VALUE "ProductName", "HyperStrata"
+            VALUE "ProductVersion", "@HYPERSTRATA_PRODUCT_VERSION@"
+            VALUE "LegalCopyright", "See bundled LICENSE and NOTICE-HYPERSTRATA.md"
+        END
+    END
+    BLOCK "VarFileInfo"
+    BEGIN
+        VALUE "Translation", 0x0409, 1200
+    END
+END

@@ -1,0 +1,1 @@
+Source overlay only, from 0.1.2 through 0.1.9; requires matching source base. Windows EXE and bundled Python are in the full Developer Kit. Extract into D:\HyperStrata with replacement; do not overwrite original PolyStrata or your model files. Old binary build receipt invalid: compile native again. Remove only paths listed in OVERLAY-REMOVED.txt if they exist.

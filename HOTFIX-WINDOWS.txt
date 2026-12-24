@@ -1,0 +1,1 @@
+Cumulative Windows hotfixes for HyperStrata 0.1.10-dev: fixes NVTX Win32 macros and C++20 UTF-8 argument handling. Extract into D:\HyperStrata, replacing files (including source manifest). No math changes. Recompile current native build.

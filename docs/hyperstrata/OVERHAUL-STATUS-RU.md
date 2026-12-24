@@ -1,0 +1,24 @@
+# HyperStrata 0.1.3-dev — Performance Overhaul
+
+Один исходный runtime, шесть согласованных работ. Цель 400/10000 на Mistral 5 Nano 95B-A7B MXFP4_MOE остаётся исследовательской: физические замеры в новой версии отсутствуют. Пользователь выполняет тесты самостоятельно, его ПК не использован.
+
+| Участок | Что реализовано | Ограничение / следующий эксперимент |
+|---|---|---|
+| P0 Prefill | Устранена зависимость экспериментального короткого grouped target read от отсутствия MTP, опционально staging уже существующего ring для востребованных cold experts; native wall по фазам, маршруты/путь обработки, отдельные GEN legs | Default исходный no-MTP; `short-mtp-prefill` и `short-mtp-stage` отдельные A/B. 19/62 fresh — реальные 3/9 t/s, не длинный prefill. |
+| P1 Decode | В режиме no-MTP opt-in host overlap подачи CUDA с CPU expert compute; HSD median scalar-control, cost/admission/proposal/verify/commit observers и реальный batched reference gate | 8/4081 принятых токенов в старом эксперименте; новую скорость и state/logit parity должен подтвердить target. |
+| Blackwell | Сокращены CUDA device/cache calls в grouped I8, HKS вариант SqReLU+Q8 pack для SM120; exact output/guard parity + локальный CUDA event qualifier | Без совпадающего профиля и выигрыша ядро не выбирается, native FP4 не внедрён путём изменения точности активаций. |
+| Memory/Storage | [Placement diagnostics](OVERHAUL-STORAGE-RU.md); проверяемое многодисковое чтение GGUF bulk cold load с отслеживанием диапазонов и исходным fallback, опциональные bounded queue/coalescing | Не обещает ускорить decode уже загруженных RAM experts и не меняет веса/форматы. Полная физическая квалификация Windows/NVMe не проведена. |
+| HAT / measurement | Exact tokenizer IDs, cold/warm/reuse, native and pipe TTFT/P95, logits/probability gate, реальный Nsight timeline, сравнение исходного EXE и нового EXE при равных условиях; opt-in tune и rollback | Native screening и HTTP qualification отдельно. Полный эксперимент только вручную, без скрытых запусков на обычном serve. |
+| Runtime/UI | Удалён добавленный Chat/Vision frontend, Monitor и TTRACE отдельные; сохранён vision API CPU Pixtral/GGUF; фикс Windows venv READY owner check; приватный persistent expert-profile state, старый конфиг по умолчанию | Реальный MSVC и фото на новой версии должен проверить пользователь. |
+
+ТЗ и исходные факты: [TZ-Performance-Overhaul-400-10000.md](TZ-Performance-Overhaul-400-10000.md), [OVERHAUL-BASELINE-RU.md](OVERHAUL-BASELINE-RU.md), [P0-SHORT-PREFILL-RU.md](P0-SHORT-PREFILL-RU.md), [OVERHAUL-P1-DECODE-RU.md](OVERHAUL-P1-DECODE-RU.md), [OVERHAUL-SM120-RU.md](OVERHAUL-SM120-RU.md), [OVERHAUL-MEASUREMENT-RU.md](OVERHAUL-MEASUREMENT-RU.md). Исторический аудит семи движков и лицензий: [00-COMPARATIVE-RU.md](research/00-COMPARATIVE-RU.md); свежие source-level ссылки в отчётах подсистем. Не перенесён ограниченный код llm.asm и не включена новая сторонняя runtime dependency. Native data/quality, MMProj API, context, quantized representation не подменены в default. Не реализована полная автоматическая оптимизация всех перечисленных в ТЗ параметров до физической квалификации.
+
+В исходниках подготовлены воспроизводимые проверки. Несколько изолированных host-проверок и один отклонённый synthetic CPU kernel experiment произошли до уточнения от владельца о запрете. После уточнения — только compile, статическая source/syntax ревизия и упаковка; ни модель, ни GPU inference, ни Windows benchmark в облаке не запускались. Не выдаём компиляцию или эти ранние host checks за доказательство производительности.
+
+## Брендинг
+
+Пользовательская эмблема сохранена побайтно в PNG; Windows ICO построен из неё. В интерфейсе, иконках EXE, названии продукта и человекочитаемых сообщениях используется HyperStrata. Имена машинного API/метрик/параметров окружения, GGUF, native wire protocol и исторические source/license ссылки сохранены для обратной совместимости и корректной атрибуции. Внутренние имена strata не являются альтернативным пользовательским брендом.
+
+## Проверка сборки
+
+На облачном Linux x64 GCC 14.2 / CUDA Toolkit 12.9.86 / SM120 / Ninja 1.13, Release, `STRATA_BUILD_TESTS=OFF`: целевой engine, inspector, quantizer, GPU probe, HKS qualifier и helper подготовки storage слинкованы. CPU vision и CUDA vision отдельно слинкованы (16/16, 17/17). MSVC/RC resources на физическом Windows не исполнялись. В Linux сохранились унаследованные CUDA template diagnostics (например #128 unreachable compile-time branches) и отдельные предупреждения host compiler; они не считаются ошибками и не скрыты из сырых логов. Предупреждение ограниченного sort HSD устранено статически bounded array. Windows build по-прежнему сохраняет полные предупреждения в build-logs с HYPER_FULL_WARNINGS=1. Запуск новых EXE, тестов или benchmark после уточнения владельца не выполнялся.

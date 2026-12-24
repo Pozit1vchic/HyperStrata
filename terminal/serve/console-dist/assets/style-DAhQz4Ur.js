@@ -1,0 +1,1 @@
+import{at as o,au as u,av as e,aw as c,ax as l,ay as v,az as A}from"./index-D35ve0X2.js";function t(r,s={},i,a){for(var f in i){var p=i[f];s[f]!==p&&(i[f]==null?v(r,f):A(r,f,p,a))}}function C(r,s,i,a){var f=r[o];if(f!==s||u){var p=e(s,a);p==null?c(r,"style"):l(r,p),r[o]=s}else a&&(Array.isArray(a)?(t(r,i?.[0],a[0]),t(r,i?.[1],a[1],"important")):t(r,i,a));return a}export{C as s};

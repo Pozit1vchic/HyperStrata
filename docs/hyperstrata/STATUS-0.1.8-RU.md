@@ -1,0 +1,22 @@
+# HyperStrata 0.1.8-dev — кандидат после двух реальных матриц
+
+Цели 400 decode tok/s и 10000 fresh prefill tok/s остаются открыты. Владелец выполняет runtime тесты Windows и GPU; здесь выполнялись статический аудит, компиляция и создание production frontend, без моделей, runtime тестов, benchmark или GPU probe. Не прогонялся внешний клиент.
+
+## Шесть направлений
+
+1. **Prefill:** [разбор Strata и новых замеров](research/REAL-AB-STRATA-4.md). Положительная/отрицательная telemetry admission stage loan вместо немого fallback. GDP gate preprocessing на подходящем CUDA SM120 no-draft path; один FP16 Q pack на Basin attention chunk вместо повторения для каждого key piece. Сохраняются исходные математические operations/precision, но parity и speed всё равно проверяет владелец.
+2. **Decode:** [отчёт о HSD tape](research/REAL-AB-HSD-TAPE-018-RU.md). HSD8 теперь не требует выбрасывать исходный VRAM pool. Ширина 8/4/2 согласуется заранее по доступной памяти/identity; fallback до изменения committed state. Экспериментальная F32 input tape сохраняет один recurrent anchor и минимальные принятые входы/conv prefix, переиспользует тот же generic GDP writer для восстановления. Точное состояние и принятие токенов должны подтверждаться реальными IDs и статистикой. Sparse/длинный контекст не считается автоматически поддержанным в batched verifier.
+3. **Сборка/старт:** [описание](BUILD-STARTUP-0.1.8-RU.md). Content-aware invalidation источников и конфигурации Ninja, обязательная привязка текущей release manifest к native build identity, проверка SHA установленного EXE, rollback установки. Runtime-only build для CPU vision; отдельная полная сборка. Опциональный Windows startup coalesced reader 4×8 MiB с headroom и fallback; без скрытой смены модели/placement. `--lazy` ускоряет появление API/панели, но не чтение весов.
+4. **API/клиенты:** [локальная интеграция](CLIENT-INTEGRATION-RU.md), Codex CLI Responses и Claude Code Messages, export OpenCode/Cline/OpenAI, отдельные временные client profiles и проверенные local metadata, без записи глобального конфига и облачных ключей.
+5. **Проверка/HTTP:** [native provenance и Console](research/CONSOLE-018-NATIVE-PROVENANCE.md). До дорогостоящего запуска проверяется EXE no-model marker и source hash; INFO/DONE поля обязательны для нового B. В отчёте ограниченная структурированная причина сбоя, фактическое состояние, измеренные counters, matched pooled policy. Console snapshots ограничены, проверяют loopback/Host/Origin; не запускают дополнительный hardware sampler.
+6. **Console:** [frontend README и ограничения](../../terminal/serve/console-src/README.md). Отдельный Svelte 5/TypeScript/Vite продукт с 10 разделами и локальными ресурсами, историей IndexedDB, разделением capabilities и фактических показателей. Bundled assets подаются существующим API, отдельный Node.js/HTTP сервер не нужен. Недоступные генеративные модальности честно отключены; все детали реализации и ограничения описаны в документации frontend. Цели по CPU/1% inference overhead, фактическая визуальная проверка браузеров и работоспособность каждого action на реальном Windows сервере ещё не подтверждены.
+
+## Данные и приоритет
+
+[Последние 108 запросов](REAL-AB-0.1.8-RU.md) подтверждают: 72 rows loan; 36 rows HSD (только A), 9/36 не совпавших output ID в первом; старый профиль B — 2451 PP8192, 2130 PP32768, 78.6 TG1024, 80.7 TG2048. Новые native fields в прежнем B отсутствовали. До замера нового exact binary невозможно приписать 0.1.7 новой stage-loan реализацию. Второй HSD не дошёл до READY, причина не сохранена. Исправлен сам контур диагностики; не заявляется, что конкретный незафиксированный runtime error однозначно найден.
+
+## Компиляция 24.12.2026
+
+Linux x64 GCC 14.2, CUDA 12.9.86 SM120, Release, STRATA_BUILD_TESTS=OFF. Первичный build во время работы шести агентов столкнулся с несовпадающей ABI промежуточных объектных файлов; последующий интеграционный rebuild 50/50 успешно слинкован. NVIDIA cuobjdump определил фактический максимальный CUDA stack 1288 B, limit 1296 B. CPU vision 16/16, CUDA vision 17/17 успешно. Статические изменения удаляют ряд ненужных CUDA объявлений и недостижимых compile-time ветвей, унаследованные CUDA предупреждения остаются в логах; отсутствие всех предупреждений и ошибок на Windows не заявляется.
+
+Final frontend compile: Svelte/TypeScript 0 errors/0 warnings; Vite 86 output files, ~2.2 MiB assets, 98.8KB initial JS (38.95KB gzip). Developer rebuild explicit; lockfile and dependency licenses bundled. No UI/API runtime tests.

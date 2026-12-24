@@ -1,0 +1,13 @@
+{
+  "backend": "cuda",
+  "cuda_arch": "120",
+  "files": {
+    "hyperstrata-vision.exe": "4a2a0aab395453c2fd0d8873451eefbec7f6d48df0347307253476dc80df0e79",
+    "hyperstrata.exe": "4c9bdd813e127aa89cb7da82577d0a68aca04877d8128b0adca4344b395b746c"
+  },
+  "product_version": "0.1.10-dev",
+  "schema": "hyperstrata-native-build-v1",
+  "scope": "runtime",
+  "source_inputs_sha256": "9f00d9d31702238684ceff00dcc3b04eaa55b59f115b131a801e733e6066b671",
+  "source_manifest_sha256": "30bc5b4f7c3cd7527144d2f2b57fb9bbab55423c0bea5ce5965422e4d2503303"
+}
