@@ -7,6 +7,7 @@
 // STOP and QUIT in, and RESUME, PP, T, DONE and ERR out.
 #include "../hyper/runtime_model.hpp"
 #include "../hyper/hsd/policy.hpp"
+#include "../hyper/hsd/context_copy.hpp"
 #include "../hyper/hsd/replay.hpp"
 #include "conversations.hpp"
 #include "basinkv.hpp"
@@ -290,7 +291,7 @@ void perf400_phase(const char* phase, const strata::poly::Stats& start, const st
     HP_SPAN(cpu_ms); HP_SPAN(route_wait_ms); HP_SPAN(stage_wait_ms);
     HP_COUNT(nemo_grouped_uses); HP_COUNT(nemo_grouped_weight_passes); HP_COUNT(nemo_group_local_groups); HP_COUNT(nemo_group_local_uses);
     HP_COUNT(nemo_cpu_pair_routes); HP_COUNT(nemo_cpu_pair_row_products); HP_COUNT(nemo_decode_overlap_layers); HP_COUNT(hsd_fused_checkpoints);
-    HP_COUNT(target_argmax_picks); HP_COUNT(hsd_dense_checkpoints); HP_COUNT(hsd_draft_id_picks);
+    HP_COUNT(target_argmax_picks); HP_COUNT(target_argmax_sharded_picks); HP_COUNT(hsd_dense_checkpoints); HP_COUNT(hsd_draft_id_picks);
     HP_COUNT(nemo_idx_bitonic_rows);
     HP_COUNT(mxfp4_tile96_calls);
     HP_COUNT(mxfp4_decode_fused_up_calls); HP_COUNT(mxfp4_decode_fused_up_routes);
@@ -330,6 +331,8 @@ void perf400_phase(const char* phase, const strata::poly::Stats& start, const st
     std::printf(" hp_%s_nemo_resident_residual_capacity_bytes=%lld",phase,(long long)end.nemo_resident_residual_capacity_bytes);
     HP_COUNT(nemo_layer_major_reads); HP_COUNT(nemo_layer_major_rows); HP_COUNT(nemo_token_major_calls);
     HP_COUNT(nemo_resident_residual_reads); HP_COUNT(nemo_resident_residual_rows); HP_COUNT(nemo_resident_residual_avoided_bytes);
+    HP_COUNT(nemo_tiered_residual_reads); HP_COUNT(nemo_tiered_residual_rows); HP_COUNT(nemo_tiered_residual_avoided_bytes);
+    HP_COUNT(nemo_host_window_reads); HP_COUNT(nemo_host_window_pinned_bytes); HP_COUNT(nemo_host_window_pageable_bytes);
     HP_COUNT(nemo_partial_residual_reads); HP_COUNT(nemo_partial_residual_rows); HP_COUNT(nemo_partial_residual_avoided_bytes);
     HP_COUNT(nemo_residual_stage_loan_bytes); HP_COUNT(nemo_residual_stage_loan_rows);
     HP_COUNT(nemo_residual_htod_bytes); HP_COUNT(nemo_residual_dtoh_bytes);
@@ -1325,6 +1328,7 @@ struct Session {
         int64_t hsd_width_probe_rounds=0,hsd_width_probe_kept_rows=0;
         int64_t hsd_wide_rounds=0,hsd_wide_rows=0,hsd_wide_kept_rows=0,hsd_wide_accepted=0,hsd_wide_offered=0;
         int64_t hsd_tape_rows=0,hsd_tape_replayed_rows=0;
+        int64_t hsd_context_queries=0,hsd_context_rounds=0,hsd_context_offered=0,hsd_context_accepted=0,hsd_context_kept=0;
         int64_t hsd_dense_run_rows=0,hsd_dense_run_replayed_rows=0,hsd_dense_attn_rows=0;
         int64_t hsd_fast_verify_picks=0,hsd_fast_draft_picks=0;
         int64_t hsd_flexible_rounds=0,hsd_flexible_rows=0,hsd_flexible_kept_rows=0;
@@ -1613,10 +1617,11 @@ struct Session {
         // Preserve the full legacy history for grammar, logs, sampling, drafts,
         // tools with grammar, callbacks, prefill/ephemeral, and traced requests.
         const bool omit_history = plain_scalar();
+        bool history_has_media=false;
         std::vector<int32_t> history;
         if (!omit_history) {
             history = kept.seq();
-            std::replace_if(history.begin(), history.end(), [](int32_t t) { return t < 0; }, pad);
+            for(auto& id:history)if(id<0){history_has_media=true;id=pad;}
         }
         static const bool omni_tree_on = [] {
             const char* v = std::getenv("STRATA_POLY_OMNI_TREE");
@@ -1714,6 +1719,16 @@ struct Session {
                                                    (hsd_sparse_resident == 0 || hsd_trial || hsd_isolated) &&
                                                    (!hsd_wide8 || (pictures.at.empty() &&
                                                      std::none_of(ids.begin(),ids.end(),[](int32_t id){return id<0;}))));
+        // Independent, request-local guess source. No calibration sharing with the MTP head.
+        // Only the already-supported ordinary HSD2..4 target transaction is used.
+        static const bool allow_context_copy=[] {
+            const char* v=std::getenv("HYPERSTRATA_HSD_CONTEXT_COPY");return v && std::strcmp(v,"1")==0;
+        }();
+        std::unique_ptr<hs::ContextCopy> context_copy;
+        if(allow_context_copy && hsd_batched && hsd_eligible && !hsd_wide8 && !hsd_width_probe && !hsd_reprice &&
+           !omit_history && pictures.at.empty() && !history_has_media)
+            context_copy.reset(new (std::nothrow) hs::ContextCopy{});
+        unsigned context_hits=0;
         r.hsd_requested=hsd_enabled;
         r.hsd_request_eligible=hsd_enabled && hsd_eligible;
         // Only the isolated, explicitly greedy path has neither stochastic proposal
@@ -1842,6 +1857,23 @@ struct Session {
                 if(retry_was_active && !hsd.mtp_reprobe_active() && !hsd.mtp_width_probe_active() && hsd.stat(hs::Arm::mtp).parked)
                     engine.hsd_release_ordered(); // bounded retry timed out with unfinished qualification
                 int local_cap=decision.cap;
+                int32_t context_tokens[3]={};bool context_round=false;
+                // Keep scalar controls, boundary/resources, missing model support, EOS and room fences.
+                // A *cost-only* parked neural head need not suppress independently priced text guesses.
+                if(context_copy && !r.hsd_fence_parked && (decision.reason==hs::Fence::none ||
+                   (decision.reason==hs::Fence::disabled && r.hsd_cost_parked)) && draft_pos>=0 &&
+                   draft_pos%16!=0 && draft_pos%16!=15) {
+                    const auto room=std::min<int64_t>({int64_t(hsd_ceiling),int64_t(engine.max_context())-draft_pos,
+                                                     max_new-r.produced+1,16-draft_pos%16,int64_t(4)});
+                    const int cap=hsd.limit(hs::Arm::lookup,(int)room);
+                    if(cap>=2 && !hsd.prefer(hs::Arm::mtp,hs::Arm::lookup)) {
+                        ++r.hsd_context_queries;
+                        if(context_copy->propose(history,cap-1,engine.n_vocab(),context_tokens) &&
+                           ((++context_hits%8)!=0 || decision.cap<2)) {
+                            local_cap=cap;context_round=true;
+                        }
+                    }
+                }
                 if(hsd_enabled) { hsd_pre_cap=hsd_isolated?hsd_ceiling:this->most; hsd_selected=local_cap; hsd_left=max_new-r.produced+1; }
                 int& most=hsd_enabled ? local_cap : this->most;
                 if (hsd_enabled && most < 2) {
@@ -1886,7 +1918,12 @@ struct Session {
                     const auto proposal=hsd_times ? Clock::now() : Clock::time_point{};
                     const int64_t fast_draft_before=engine.hsd_fast_draft_picks();
                     hyperstrata_internal::hat::PhaseRange nvtx_spec_propose("HyperStrata/decode/spec_propose");
-                    const int offered=engine.hsd_ordered_propose(t,rows-1,tokens+1);
+                    int offered=0;
+                    if(context_round) {
+                        // hsd_begin_batch verified the current canonical target AND draft KV positions
+                        // on every layer. No ahead draft or proposal checkpoint is produced by a text guess.
+                        offered=rows-1;std::copy_n(context_tokens,offered,tokens+1);
+                    } else offered=engine.hsd_ordered_propose(t,rows-1,tokens+1);
                     nvtx_spec_propose.end();
                     if(hsd_times)r.hsd_propose_ms+=ms_since(proposal);
                     // The native proposal contract returns zero only before
@@ -1928,7 +1965,10 @@ struct Session {
                     nvtx_spec_commit.end();
                     if(hsd_times)r.hsd_commit_emit_ms+=ms_since(commit);
                     const int accepted=right+(more?0:1);
-                    r.guessed+=offered;r.guessed_right+=accepted;
+                    if(context_round) {
+                        ++r.hsd_context_rounds;r.hsd_context_offered+=offered;
+                        r.hsd_context_accepted+=accepted;r.hsd_context_kept+=committed;
+                    } else {r.guessed+=offered;r.guessed_right+=accepted;}
                     ++r.hsd_batch_rounds;r.hsd_verified_rows+=rows;r.hsd_kept_rows+=committed;
                     if(rows==8) {
                         ++r.hsd_wide_rounds;r.hsd_wide_rows+=rows;r.hsd_wide_kept_rows+=committed;
@@ -1937,11 +1977,11 @@ struct Session {
                         ++r.hsd_flexible_rounds;r.hsd_flexible_rows+=rows;r.hsd_flexible_kept_rows+=committed;
                     }
                     const bool recorded=engine.took_record();
-                    hsd_record(hs::Arm::mtp,offered,accepted,committed,ms_since(round),more&&!recorded,
-                               more&&right<offered,decision.reason,draft_pos);
+                    hsd_record(context_round?hs::Arm::lookup:hs::Arm::mtp,offered,accepted,committed,ms_since(round),more&&!recorded,
+                               more&&right<offered,context_round?hs::Fence::none:decision.reason,draft_pos);
                     if(hsd_trace)std::fprintf(stderr,"HSD_BATCH pos=%lld verified_rows=%d kept_rows=%d accepted=%d\n",
                                               (long long)draft_pos,rows,committed,accepted);
-                    if(hsd.stat(hs::Arm::mtp).parked) { r.hsd_cost_parked=true;engine.hsd_release_ordered(); }
+                    if(!context_round && hsd.stat(hs::Arm::mtp).parked) { r.hsd_cost_parked=true;engine.hsd_release_ordered(); }
                     if(!more)break;
                     continue;
                 }
@@ -4147,8 +4187,9 @@ int serve(Session& ss) {
     }
     // READY advertises requested/supported, never measured per-request activity.
     // Actual completed reductions appear only in hp_{pre,dec}_target_argmax_picks.
+    std::printf(" prompt_batch=%d",engine.effective_prompt_batch());
     const char* target_argmax_v=std::getenv("HYPERSTRATA_TARGET_ARGMAX");
-    std::printf(" hyper_perf_schema=109 perf400_abi=19 hyper_product_version=%s",hyperstrata::hur::product_version);
+    std::printf(" hyper_perf_schema=110 perf400_abi=20 hyper_product_version=%s",hyperstrata::hur::product_version);
     std::printf(" target_argmax_requested=%d target_argmax_supported=%d",
                 int(target_argmax_v && std::strcmp(target_argmax_v,"1")==0),int(engine.target_argmax_available()));
     if(const auto ss_map=engine.logical_expert_set();ss_map.valid)
@@ -6732,6 +6773,9 @@ int serve(Session& ss) {
                         " hp_hsd_parked_scalar=%lld hp_hsd_control_scalar=%lld hp_hsd_unqualified_scalar=%lld hp_hsd_cost_reprobe_rounds=%lld",
                         (int)r.hsd_requested,(int)r.hsd_request_eligible,(int)r.hsd_cost_parked,(int)r.hsd_fence_parked,
                         (long long)r.hsd_parked_scalar,(long long)r.hsd_control_scalar,(long long)r.hsd_unqualified_scalar,(long long)r.hsd_cost_reprobe_rounds);
+            std::printf(" hp_hsd_context_queries=%lld hp_hsd_context_rounds=%lld hp_hsd_context_offered=%lld hp_hsd_context_accepted=%lld hp_hsd_context_kept=%lld",
+                        (long long)r.hsd_context_queries,(long long)r.hsd_context_rounds,(long long)r.hsd_context_offered,
+                        (long long)r.hsd_context_accepted,(long long)r.hsd_context_kept);
             std::printf(" hp_hsd_width_probe_rounds=%lld hp_hsd_width_probe_kept_rows=%lld hp_hsd_width_probe_promoted=%d",
                         (long long)r.hsd_width_probe_rounds,(long long)r.hsd_width_probe_kept_rows,(int)r.hsd_width_probe_promoted);
             std::printf(" hp_hsd_wide_rounds=%lld hp_hsd_wide_rows=%lld hp_hsd_wide_kept_rows=%lld"
@@ -7773,8 +7817,8 @@ int main(int argc, char** argv) {
 #endif
         // Intentionally before driver initialization, model mapping or argument
         // parsing. Verifies the actual selected executable, not its filename.
-        std::printf("{\"schema\":\"hyperstrata.native.build.v1\",\"perf400_abi\":19,"
-                    "\"hyper_perf_schema\":109,\"product_version\":\"%s\",\"source_manifest_sha256\":\"%s\"}\n",
+        std::printf("{\"schema\":\"hyperstrata.native.build.v1\",\"perf400_abi\":20,"
+                    "\"hyper_perf_schema\":110,\"product_version\":\"%s\",\"source_manifest_sha256\":\"%s\"}\n",
                     hyperstrata::hur::product_version, HYPERSTRATA_SOURCE_MANIFEST_SHA256);
         return 0;
     }

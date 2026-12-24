@@ -645,7 +645,10 @@ void Nemochonk::alloc_caches() {
             gqa_hid_ = (float*) dmalloc(chunk * (size_t) n_ff_expert_ * sizeof(float), "nemochonk prompt hid");
             gqa_delta_ = (float*) dmalloc(chunk * (size_t) latent_ * sizeof(float), "nemochonk prompt delta");
             gqa_cpu_dev_bytes_ = gqa_max_prompt_rows_ * (size_t) latent_ * sizeof(float);
-            gqa_cpu_dev_ = (float*) dmalloc(gqa_cpu_dev_bytes_, "nemochonk prompt cpu latent");
+            const bool loan_meta=nemo_cuda_opt_in("HYPERSTRATA_NEMO_RESIDUAL_STAGE_LOAN");
+            gqa_cpu_dev_ = (float*) dmalloc(gqa_cpu_dev_bytes_+(loan_meta?gqa_max_prompt_rows_*sizeof(int32_t):0),
+                                            "nemochonk prompt cpu latent");
+            if(loan_meta)gqa_loan_seen_=(int32_t*)((uint8_t*)gqa_cpu_dev_+gqa_cpu_dev_bytes_);
             auto al = [](size_t x) { return (x + 255) & ~size_t(255); };
             size_t o = 0;
             gqa_off_bounds_ = o;
@@ -759,9 +762,22 @@ bool Nemochonk::scratch_layouts() const {
     return lend && opt_.vram_pool && !draft_ && opt_.batch == 0;
 }
 
-float* Nemochonk::borrow_prompt_residual_stage(size_t floats) {
+size_t Nemochonk::residual_stage_capacity_floats(bool tiered) const noexcept {
+    // At most the smaller half of the logical ring may be borrowed. In the
+    // tiered experiment smaller original rings can still retain a full wave
+    // of at least 64 experts. sc.size() <= original slots; leaving >half
+    // permits at most two extra mat-limited splits including split groups,
+    // covered by gqa_max_chunks_'s original four spare descriptors.
+    const size_t slots=gqa_stage_slots_;
+    if(!slots || slots>512 || !gqa_slot_stride_ || slots>SIZE_MAX/gqa_slot_stride_)return 0;
+    const size_t keep=tiered ? (std::max)(size_t(64),slots/2+1)
+                             : (std::max)(size_t(256),(slots+1)/2);
+    return slots>keep ? (slots-keep)*gqa_slot_stride_/sizeof(float) : 0;
+}
+
+float* Nemochonk::borrow_prompt_residual_stage(size_t floats, bool tiered) {
 #if defined(STRATA_GPU_METAL) || defined(STRATA_GPU_SYCL) || defined(STRATA_USE_HIP) || defined(STRATA_HIP_GFX906)
-    (void)floats;
+    (void)floats;(void)tiered;
     ++stats_.nemo_stage_loan_attempts;++stats_.nemo_stage_loan_refused_phase;
     return nullptr;
 #else
@@ -775,7 +791,7 @@ float* Nemochonk::borrow_prompt_residual_stage(size_t floats) {
        opt_.batch || opt_.dump || !images_.empty() || pass_ || block_pass_ || recording_ || snap_bits_ ||
        hsd_batch_active_ || ro_verify_ || step_ro_verify_ || tree_verify_ || burst_ro_verify_ ||
        scratch_layouts() || !nemo_chunk_rows() || !gqa_on_ || !stream_on_ ||
-       !gqa_stage_ || !gqa_copy_st_ || gqa_loan_physical_slots_ || !floats || floats>size_t(INT64_MAX)/sizeof(float)) {
+       !gqa_stage_ || !gqa_copy_st_ || !gqa_loan_seen_ || gqa_loan_physical_slots_ || !floats || floats>size_t(INT64_MAX)/sizeof(float)) {
         ++stats_.nemo_stage_loan_refused_phase;return nullptr;
     }
     // Restrict the lease to the exact uniform MXFP4 target. The original LRU
@@ -796,8 +812,7 @@ float* Nemochonk::borrow_prompt_residual_stage(size_t floats) {
     }
     const size_t bytes=floats*sizeof(float);
     const size_t need=bytes/gqa_slot_stride_+(bytes%gqa_slot_stride_!=0);
-    const size_t min_keep=(std::max)(size_t(256),(gqa_stage_slots_+1)/2);
-    if(gqa_stage_slots_<=min_keep || need>gqa_stage_slots_-min_keep) {
+    if(floats>residual_stage_capacity_floats(tiered) || !need || need>=gqa_stage_slots_) {
         ++stats_.nemo_stage_loan_refused_capacity;return nullptr;
     }
     const size_t physical=gqa_stage_slots_-need;
@@ -2672,9 +2687,11 @@ void Nemochonk::moe_ffn(const Block& B,int il,int n,bool early_router,bool early
                                 const std::vector<float>& gw, uintptr_t base, auto&& offset_of, bool streamed) {
             size_t gi = 0;
             int g_at = 0;
-            const size_t chunk_cap = (size_t) std::max(kGpuRouteChunk, nemo_chunk_rows());
+            const size_t logical_cap = (size_t) std::max(kGpuRouteChunk, nemo_chunk_rows());
+            size_t logical_used=0;
             const size_t mat_cap=stage_loan && streamed ? gqa_loan_physical_slots_ : (size_t)n_expert_;
             while (gi < groups.size()) {
+                const size_t chunk_cap=logical_cap-logical_used;
                 const size_t ci = g_chunks_.size();
                 if (ci >= gqa_max_chunks_) throw std::logic_error("nemochonk: short descriptor buffer");
                 auto wire=fixed_wire;
@@ -2718,11 +2735,13 @@ void Nemochonk::moe_ffn(const Block& B,int il,int n,bool early_router,bool early
                     }
                 }
                 if (rows == 0) break;
-                // Only this pressure edge can change the original chunk's
-                // floating-point reduction grouping. Keep every route and the
-                // group order; expose the new boundary for parity qualification.
-                if(stage_loan && streamed && gi<groups.size() && (size_t)mats==mat_cap &&
-                   (size_t)rows<chunk_cap)++stats_.nemo_stage_loan_split_chunks;
+                // A physical split is NOT a new mathematical reduction. Preserve
+                // the row limit and route order of each original logical chunk.
+                const bool continues=(logical_used!=0);
+                logical_used+=(size_t)rows;
+                const bool finishes=(gi>=groups.size() || logical_used==logical_cap);
+                if(finishes)logical_used=0;
+                else ++stats_.nemo_stage_loan_split_chunks;
                 int64_t* at_up = (int64_t*) (ch + wire.up);
                 int64_t* at_down = (int64_t*) (ch + wire.down);
                 for (int k = 0; k < mats; ++k) {
@@ -2752,7 +2771,7 @@ void Nemochonk::moe_ffn(const Block& B,int il,int n,bool early_router,bool early
                         (std::min)(latent_,n_ff_expert_));
                 }
                 if(tiles.cut){ ++split_chunks; saved_y128+=tiles.removed_y_at_128; }
-                g_chunks_.push_back({base, rows, mats, max_rows, streamed, wire_at, wire, tiles});
+                g_chunks_.push_back({base, rows, mats, max_rows, streamed, wire_at, wire, tiles, continues, finishes});
             }
         };
         if (total_resident > 0) {
@@ -2801,13 +2820,18 @@ void Nemochonk::moe_ffn(const Block& B,int il,int n,bool early_router,bool early
             // the rest of the pack, with no artificial reuse fences.
             const bool whole_set=s_groups_.size()<=gqa_loan_physical_slots_;
             std::vector<uint8_t> reserved(gqa_loan_physical_slots_,0);
-            if(whole_set)for(const auto& group:s_groups_) {
-                const auto* source=mirror(il,group.e);
-                if(!source)continue;
-                for(size_t sl=0;sl<gqa_loan_physical_slots_;++sl) {
-                    const auto& tag=gqa_loan_tags_[sl];
-                    if(!reserved[sl] && tag.layer==il && tag.expert==group.e &&
-                       tag.src==source && tag.bytes==payload_bytes) {reserved[sl]=1;break;}
+            // Index the exact (layer, expert, immutable-source, payload) tag once per pack.
+            // Keep lower physical slot on ties as in the original ascending scan.
+            // Pageable hits are installed only after their own copy in this pack.
+            std::vector<int> by_expert((size_t)n_expert_,-1);
+            std::vector<const uint8_t*> pack_sources((size_t)n_expert_,nullptr);
+            for(const auto& group:s_groups_)pack_sources[(size_t)group.e]=mirror(il,group.e);
+            for(size_t sl=0;sl<gqa_loan_physical_slots_;++sl) {
+                const auto& tag=gqa_loan_tags_[sl];
+                if(tag.layer!=il || tag.expert<0 || tag.expert>=n_expert_ || tag.bytes!=payload_bytes || !tag.src)continue;
+                const size_t e=(size_t)tag.expert;
+                if(by_expert[e]<0 && tag.src==pack_sources[e]){
+                    by_expert[e]=(int)sl;if(whole_set)reserved[sl]=1;
                 }
             }
             for(int ci=n_res_chunks;ci<n_total_chunks;++ci) {
@@ -2830,15 +2854,10 @@ void Nemochonk::moe_ffn(const Block& B,int il,int n,bool early_router,bool early
                     if(e<0 || e>=n_expert_ || s_slot_[(size_t)e]!=(int)logical)
                         throw std::logic_error("residual loan logical expert mismatch");
                     experts[(size_t)k]=e;
-                    const uint8_t* source=mirror(il,e);sources[(size_t)k]=source;
-                    for(size_t sl=0;sl<gqa_loan_physical_slots_;++sl) {
-                        const auto& tag=gqa_loan_tags_[sl];
-                        // A pageable expert is reusable only after its own copy
-                        // in this pack (e.g. split row group), not across reads.
-                        const bool valid_source=(source && tag.src==source) || (!source && !tag.src && touched[sl]);
-                        if(!used[sl] && tag.layer==il && tag.expert==e && valid_source && tag.bytes==payload_bytes) {
-                            assign[(size_t)k]=(int)sl;used[sl]=1;break;
-                        }
+                    const uint8_t* source=pack_sources[(size_t)e];sources[(size_t)k]=source;
+                    const int hit=by_expert[(size_t)e];
+                    if(hit>=0 && !used[(size_t)hit]){
+                        assign[(size_t)k]=hit;used[(size_t)hit]=1;
                     }
                 }
                 std::vector<size_t> free;
@@ -2862,7 +2881,11 @@ void Nemochonk::moe_ffn(const Block& B,int il,int n,bool early_router,bool early
                         const int e=experts[(size_t)k];const auto* source=sources[(size_t)k];
                         plan.copies.push_back({sl,e,source});
                         if(touched[sl])plan.fence=true;
+                        const auto& old=gqa_loan_tags_[sl];
+                        if(old.layer==il && old.expert>=0 && old.expert<n_expert_ && by_expert[(size_t)old.expert]==(int)sl)
+                            by_expert[(size_t)old.expert]=-1;
                         gqa_loan_tags_[sl]={il,e,source,payload_bytes};
+                        by_expert[(size_t)e]=(int)sl;
                     }
                     touched[sl]=1;gqa_loan_age_[sl]=gqa_loan_epoch_;
                     if(whole_set)reserved[sl]=1;
@@ -2871,7 +2894,12 @@ void Nemochonk::moe_ffn(const Block& B,int il,int n,bool early_router,bool early
             }
         }
         hyperstrata::hgc::Q8Plan q8_plan{};
-        if (hgc_prompt_q8_on()) {
+        const bool carry_sum=stage_loan && std::any_of(g_chunks_.begin(),g_chunks_.end(),
+            [](const PromptChunk& c){return !c.sum_finishes;});
+        // One transient GPU workspace, mutually exclusive owners: the split
+        // reduction carries its FP32 sum between physical pieces; otherwise
+        // Q8 row reuse may occupy the same interval before the CPU merge.
+        if (hgc_prompt_q8_on() && !carry_sum) {
             const bool single_read = in_read_ && !in_co_read_ && !draft_ && !recording_ && !ro_verify_ &&
                                      !step_ro_verify_ && !tree_verify_ && !burst_ro_verify_ && !opt_.dump &&
                                      !split_ && !next_ && opt_.batch == 0;
@@ -2945,7 +2973,13 @@ void Nemochonk::moe_ffn(const Block& B,int il,int n,bool early_router,bool early
                     pc.rows,bounds+first,count,peak,nullptr,gqa_delta_,latent_,st_,nullptr,at_down+first,hb(first));
             }))
                 throw std::runtime_error("nemochonk: grouped prompt down failed");
-            nemochonk::gqa_reduce(gqa_delta_, tok_off, pos_idx, pos_w, n, latent_, latent_out_, st_);
+#if !defined(STRATA_GPU_METAL) && !defined(STRATA_GPU_SYCL) && !defined(STRATA_USE_HIP) && !defined(STRATA_HIP_GFX906)
+            if(pc.sum_continues || !pc.sum_finishes)
+                nemochonk::gqa_reduce_piece(gqa_delta_,tok_off,pos_idx,pos_w,n,latent_,latent_out_,gqa_cpu_dev_,
+                    gqa_loan_seen_,pc.sum_continues,pc.sum_finishes,st_);
+            else
+#endif
+                nemochonk::gqa_reduce(gqa_delta_,tok_off,pos_idx,pos_w,n,latent_,latent_out_,st_);
             // The counter is raised only after both actual grouped products
             // (up and down) of this alternate NJ band have been submitted.
             if(pc.tiles.removed_active_rows>0)++stats_.nemo_prefill_class_bands;

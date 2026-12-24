@@ -435,6 +435,7 @@ struct Stats {
     int64_t mxfp4_word_load_calls=0, mxfp4_warp_up_calls=0, mxfp4_raw_stage_calls=0; // successful eager launch submissions
     int64_t hsd_dense_checkpoints = 0; ///< actual compact dense-prefix checkpoint copies
     int64_t hsd_draft_id_picks = 0; ///< actual completed HSD proposal token-only reductions
+    int64_t target_argmax_sharded_picks = 0; ///< completed checked 32-shard, single-target vocab scans
     int64_t target_argmax_picks = 0; ///< completed CUDA target-only greedy reductions, no draft probability
     int64_t nemo_cpu_work_calls = 0, nemo_grouped_uses = 0, nemo_grouped_weight_passes = 0;
     int64_t nemo_group_local_groups=0,nemo_group_local_uses=0;
@@ -462,6 +463,8 @@ struct Stats {
     int64_t nemo_resident_residual_capacity_bytes=0; ///< current allocated residual tier bytes, not a phase delta
     int64_t nemo_layer_major_reads=0,nemo_layer_major_rows=0,nemo_token_major_calls=0;
     int64_t nemo_resident_residual_reads=0,nemo_resident_residual_rows=0,nemo_resident_residual_avoided_bytes=0;
+    int64_t nemo_tiered_residual_reads=0,nemo_tiered_residual_rows=0,nemo_tiered_residual_avoided_bytes=0;
+    int64_t nemo_host_window_reads=0,nemo_host_window_pinned_bytes=0,nemo_host_window_pageable_bytes=0;
     int64_t nemo_partial_residual_reads=0,nemo_partial_residual_rows=0,nemo_partial_residual_avoided_bytes=0;
     int64_t nemo_residual_stage_loan_bytes=0,nemo_residual_stage_loan_rows=0; ///< used FP32 lease on completed reads, not allocated VRAM
     int64_t nemo_residual_htod_bytes=0,nemo_residual_dtoh_bytes=0; ///< completed layer-major read copies, includes initial embedding
@@ -486,7 +489,7 @@ int most_likely(const float* logits, int n);
 /// Prevents stale incremental objects compiled against an older engine.hpp from silently linking with shifted
 /// Options/Engine fields or wrong vtable slots (issues #439, #448, #492).
 /// Bump kPolyEngineAbiRev whenever virtual methods on Engine or same-size fields in Options/Engine are reordered.
-constexpr uint32_t kPolyEngineAbiRev = 42;
+constexpr uint32_t kPolyEngineAbiRev = 43;
 
 struct PolyOptionsAbiLayout {
     size_t opt_size;
@@ -597,6 +600,7 @@ public:
     }
     int n_embd() const { return n_embd_; }
     int max_context() const { return opt_.max_context; }
+    int effective_prompt_batch() const { return opt_.prompt_batch; }
     /// --basinkv-pool-mib / --basinkv-paged: the BasinKV cold blocks come from one pool shared by all sequences.
     bool basinkv_paged() const { return opt_.basinkv && opt_.basinkv_pool_mib != 0; }
     int threads() const { return workers_ ? workers_->threads() : 0; }
@@ -767,6 +771,7 @@ public:
     }
     /// Strict single-device CUDA Nemo target argmax, never a draft/grammar confidence.
     bool target_argmax_available() const;
+    bool target_argmax_shards_enabled() const noexcept;
     bool eval_picks_target();
     bool target_pick_ready() const { return target_argmax_last_; }
     // A strict target request may fall back to ordinary picks or full host
@@ -1255,7 +1260,10 @@ protected:
     virtual bool scratch_layouts() const { return false; }
     /// Optional whole-read lease of an existing device staging tail. Default: no lease.
     /// The caller retains the old row/position schedule and must release on every exit.
-    virtual float* borrow_prompt_residual_stage(size_t floats) { (void)floats; return nullptr; }
+    // Physical capacity advertised for the partial tier. Admission still validates the
+    // complete per-read path and waits for both producer and consumer streams.
+    virtual size_t residual_stage_capacity_floats(bool) const noexcept { return 0; }
+    virtual float* borrow_prompt_residual_stage(size_t floats, bool tiered=false) { (void)floats; (void)tiered; return nullptr; }
     virtual void release_prompt_residual_stage() noexcept {}
     /// The widest input lin() gets, beside the model's width and the FFNs'.
     virtual int widest() const = 0;
@@ -1979,6 +1987,7 @@ protected:
     void* hmalloc(size_t bytes, const char* what, bool live = false);
     void hfree(void* p);
     void alloc_h_res(int need_rows, size_t r_bytes);
+    bool prepare_nemo_spill_windows(int first, size_t row_bytes, size_t& pinned, size_t& pageable);
     void free_h_res() noexcept;
     std::vector<uint8_t> ram_keep(const std::vector<float>* lately = nullptr) const;
     bool read_file(uint8_t* dst, const uint8_t* src, size_t n, bool copy = false, bool uncached = false) const;
@@ -2463,6 +2472,9 @@ protected:
     void lend_give();
     std::vector<Mapped*> lent_maps_;
     size_t lend_cut_ = 0;
+    // Owned per-pack host backing for the opt-in bounded-pinning policy.
+    std::vector<HostResBuffer> nemo_spill_windows_;
+    size_t nemo_window_bytes_=0;
     HostResBuffer h_res_buf_; ///< read()'s host residual rows: pinned first, pageable fallback when pinning fails
     void* rs_ = nullptr;      ///< the stream of those copies
     void* ev_in_[2] = {};     ///< marks a call's rows in each half of r_

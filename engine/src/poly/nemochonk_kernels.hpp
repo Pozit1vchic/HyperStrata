@@ -138,6 +138,10 @@ void sqrelu_i8_quantize_q8(const float* x, int rows, int K, void* xq, float limi
 void gqa_reduce(const float* delta, const int32_t* tok_off, const int32_t* idx, const float* w, int n_tokens,
                 int latent, float* out, void* stream);
 
+/// Continue an original logical chunk across physical stage windows; write to out exactly once.
+void gqa_reduce_piece(const float* delta,const int32_t* tok_off,const int32_t* idx,const float* w,
+                      int n,int latent,float* out,float* subtotal,int32_t* seen,bool continues,bool finishes,void* stream);
+
 /// Sparse/dense MQA attention for NemoChonk.  K and V caches are fp16 rows of head_dim floats.
 /// For query row t: if t < dense_rows, attends keys 0..pos+t (causal); otherwise attends the top_k indices in
 /// sel[t * sel_stride ...].  out is [rows, n_head * head_dim].  `partial` is scratch of at least

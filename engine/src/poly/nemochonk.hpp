@@ -77,7 +77,8 @@ protected:
     void alloc_caches() override;
     void assign_scratch() override;
     bool scratch_layouts() const override;
-    float* borrow_prompt_residual_stage(size_t floats) override;
+    size_t residual_stage_capacity_floats(bool tiered) const noexcept override;
+    float* borrow_prompt_residual_stage(size_t floats, bool tiered) override;
     void release_prompt_residual_stage() noexcept override;
     int widest() const override;
     int streams() const override { return 3; }
@@ -217,6 +218,7 @@ private:
         size_t wire_at;
         hyperstrata::hgc::PromptWire wire;
         hyperstrata::hgc::TileBand tiles;
+        bool sum_continues=false, sum_finishes=true;
     };
     struct StageTag { int layer=-1, expert=-1; const uint8_t* src=nullptr; size_t bytes=0; };
     std::vector<StageTag> stage_phys_; // actual persistent buffer bytes; separate from placement/LRU decisions
@@ -230,6 +232,7 @@ private:
     size_t gqa_max_prompt_rows_ = 0;
     void *gqa_xq_in_ = nullptr, *gqa_xq_hid_ = nullptr;
     float *gqa_hid_ = nullptr, *gqa_delta_ = nullptr, *gqa_cpu_dev_ = nullptr;
+    int32_t* gqa_loan_seen_=nullptr; // tail of CPU-merge scratch, one word per token
     size_t gqa_cpu_dev_bytes_ = 0;   // capacity of the transient CPU-merge workspace, reborrowable on st_
     std::shared_ptr<hyperstrata::hgc::GdpCudaCache> gdp_graph_cache_; // optional, one cache per engine/device
     bool hgc_sm120_ = false;         // HGC opt-in is gated to the target family (CC 12.0); not a throughput claim
