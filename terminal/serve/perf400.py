@@ -18,6 +18,8 @@ COUNTS = (
     "mxfp4_decode_fused_up_calls","mxfp4_decode_fused_up_routes","mxfp4_half_stage_calls","mxfp4_half_stage_ctas",
     "hms_elastic_saved_d2h_bytes","hms_elastic_trades","hms_elastic_capacity_bytes",
     "hms_prompt_seed_completed","hms_prompt_seed_reads","hms_duplex_trades","hms_duplex_bytes",
+    "nemo_tiered_residual_reads","nemo_tiered_residual_rows","nemo_tiered_residual_avoided_bytes",
+    "nemo_host_window_reads","nemo_host_window_pinned_bytes","nemo_host_window_pageable_bytes",
     "nemo_stage_loan_attempts", "nemo_stage_loan_admitted", "nemo_stage_loan_refused_phase",
     "nemo_stage_loan_refused_geometry", "nemo_stage_loan_refused_capacity", "nemo_stage_loan_refused_resource",
     "nemo_stage_loan_requested_bytes", "nemo_stage_loan_reserved_slots", "nemo_stage_loan_total_slots",
@@ -50,7 +52,7 @@ COUNTS = (
     "nemo_resident_residual_avoided_bytes",
     "nemo_resident_residual_rows",
     "hsd_draft_id_picks", "nemo_early_route_cold_routes", "nemo_early_route_layers", "worker_adaptive_chunked_batches",
-    "worker_adaptive_batches", "hms_immutable_swap_hits", "hms_immutable_swap_bytes", "target_argmax_picks", "graph_cold_deferred", "graph_record_calls", "first_scalar_attributions",
+    "worker_adaptive_batches", "hms_immutable_swap_hits", "hms_immutable_swap_bytes", "target_argmax_picks", "target_argmax_sharded_picks", "graph_cold_deferred", "graph_record_calls", "first_scalar_attributions",
     "gpu_experts", "cpu_experts", "batch_cached", "batch_staged",
     "htod_bytes", "htod_count", "hms_swap_d2h_bytes", "hms_mirror_retained",
     "hms_mirror_reclaimed", "hms_mirror_reused", "hms_rank_busy_kick",
@@ -70,7 +72,7 @@ SPANS = ("first_scalar_setup_ms", "first_scalar_wait_prior_ms", "first_scalar_se
 HSD_SPANS = ("admit_ms", "propose_ms", "verify_ms", "commit_emit_ms")
 PRE_COUNTS = ("read_calls", "read_rows", "eval_calls", "eval_rows")
 PRE_SPANS = ("restore_ms", "setup_ms", "read_ms", "eval_ms", "last_eval_ms", "end_read_ms", "other_ms")
-HSD_COUNTS = ("fast_verify_picks","fast_draft_picks","dense_attn_scratch_bytes","flexible_rounds","flexible_rows","flexible_kept_rows","wide_reprices","dense_run_rows","dense_run_replayed_rows","dense_run_bytes","dense_attn_rows","tape_rows","tape_replayed_rows","tape_bytes","dense_cap","wide_recurrent_bytes","wide_checkpoint_bytes","wide_accepted","wide_offered","wide_rounds","wide_kept_rows","wide_rows","width_probe_promoted","width_probe_kept_rows","width_probe_rounds","cost_reprobe_rounds","requested", "request_eligible", "cost_parked", "fence_parked",
+HSD_COUNTS = ("context_queries","context_rounds","context_offered","context_accepted","context_kept","fast_verify_picks","fast_draft_picks","dense_attn_scratch_bytes","flexible_rounds","flexible_rows","flexible_kept_rows","wide_reprices","dense_run_rows","dense_run_replayed_rows","dense_run_bytes","dense_attn_rows","tape_rows","tape_replayed_rows","tape_bytes","dense_cap","wide_recurrent_bytes","wide_checkpoint_bytes","wide_accepted","wide_offered","wide_rounds","wide_kept_rows","wide_rows","width_probe_promoted","width_probe_kept_rows","width_probe_rounds","cost_reprobe_rounds","requested", "request_eligible", "cost_parked", "fence_parked",
               "parked_scalar", "control_scalar", "unqualified_scalar", "verified_rows", "kept_rows", "batch_rounds", "batch_fenced")
 _INT = {"hp_v", "hp_image_rows", "hp_cpu_timer", "hp_decode_valid"} | {
     f"hp_{phase}_{name}" for phase in ("pre", "dec") for name in COUNTS
