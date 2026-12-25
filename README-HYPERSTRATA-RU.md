@@ -1,3 +1,9 @@
+## 0.1.11-dev — Performance, Intelligence & Visual Identity
+
+Три вычислительных и три продуктовых направления. Новый opt-in GPU checked argmax, target-verified context-copy и длинный prefill с трёхуровневым размещением scratch; измеряемый последовательный Auto-Tune с повторным контролем качества и frontier не более трёх стратегий. Новая Console, оригинальная анимированная звезда, восемь экранов, расширенный чат и честная request telemetry. Дополнительный локальный CPU Phi-3 путь. Все ранее применимые оптимизации и Windows hotfix сохранены.
+
+[Crimson: интеграция и визуальный аудит](docs/hyperstrata/CRIMSON-CONSOLE-RU.md) · [Эталонные отчёты до изменений](docs/hyperstrata/BASELINE-0.1.11-RU.md) · [Интеллектуальный подбор](docs/hyperstrata/INTELLIGENCE-0.1.11-RU.md) · [Long prefill](docs/EXTREME-PREFILL-021-RU.md). 400 decode/10000 fresh prefill — инженерные цели. Новой аппаратной квалификации нет.
+
 ## 0.1.10-dev — Runtime & Compatibility
 
 - Короткий CLI, сохранённые настройки, выбор модели, собственные Windows x64 entrypoint EXE, подготовленный хост Python (в developer kit).

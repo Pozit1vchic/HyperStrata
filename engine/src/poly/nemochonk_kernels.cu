@@ -1122,6 +1122,26 @@ __global__ void gqa_reduce_kernel(const float* __restrict__ delta, const int32_t
 }
 
 
+// Exact logical boundaries under a smaller physical stage: carry the same
+// per-token FP32 accumulator, not a sum of rounded physical-chunk subtotals.
+// Preserve the baseline no-write for tokens absent from every piece.
+__global__ void gqa_reduce_piece_kernel(const float* delta,const int32_t* tok_off,const int32_t* idx,
+        const float* w,int n,int latent,float* out,float* subtotal,int32_t* seen,bool continues,bool finishes) {
+    const int t=(int)blockIdx.x;
+    if(t>=n)return;
+    const int b=tok_off[t],e=tok_off[t+1];
+    __shared__ int active;
+    if(threadIdx.x==0){active=(b<e)||(continues && seen[t]);seen[t]=active;}
+    __syncthreads();
+    for(int d=(int)threadIdx.x;d<latent;d+=(int)blockDim.x){
+        const size_t ix=(size_t)t*(size_t)latent+(size_t)d;
+        float s=continues ? subtotal[ix] : 0.0f;
+        for(int i=b;i<e;++i)s+=w[i]*delta[(size_t)idx[i]*(size_t)latent+(size_t)d];
+        if(!finishes)subtotal[ix]=s;
+        else if(active)out[ix]+=s;
+    }
+}
+
 // ---- decode fusions -------------------------------------------------------
 __global__ void gdp_conv3_silu_kernel(const float* __restrict__ qx, const float* __restrict__ kx,
                                       const float* __restrict__ vx, float* __restrict__ qs,
@@ -2086,6 +2106,14 @@ void gqa_reduce(const float* delta, const int32_t* tok_off, const int32_t* idx, 
     gqa_reduce_kernel<<<(unsigned) n_tokens, 256, 0, (cudaStream_t) stream>>>(delta, tok_off, idx, w, n_tokens,
                                                                              latent, out);
     check_launch("gqa_reduce");
+}
+
+void gqa_reduce_piece(const float* delta,const int32_t* tok_off,const int32_t* idx,const float* w,
+        int n,int latent,float* out,float* subtotal,int32_t* seen,bool continues,bool finishes,void* stream) {
+    if(n<=0)return;
+    gqa_reduce_piece_kernel<<<(unsigned)n,256,0,(cudaStream_t)stream>>>(
+        delta,tok_off,idx,w,n,latent,out,subtotal,seen,continues,finishes);
+    check_launch("gqa_reduce_piece");
 }
 
 void gdp_gate_norm(const float* o, const float* gate, const float* ssm_norm, float* y, int rows, int heads,

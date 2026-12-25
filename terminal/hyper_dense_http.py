@@ -84,6 +84,9 @@ def serve_dense(model,*,model_id,port=8080,context=None,tokenizer_path=None,open
         def do_GET(self):
             if not self.local():return
             path=self.path.partition('?')[0]
+            if path=='/console/api/v1/tune' and console:
+                if not self.auth():return
+                self.reply(200,dict(schema=1,supported=False,running=False,phase='unavailable',message='This is the native CPU completion backend, not a CUDA tuning target.'));return
             if path in ASSETS and console:
                 mime,value=ASSETS[path];self.reply(200,value,mime);return
             if path=='/health':

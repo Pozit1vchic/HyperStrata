@@ -16,7 +16,7 @@
 #include <vector>
 
 namespace hyperstrata::hur {
-inline constexpr const char* product_version = "0.1.10-dev";
+inline constexpr const char* product_version = "0.1.11-dev";
 inline constexpr unsigned descriptor_schema = 1;
 
 inline std::string quoted_json(const std::string& value) {

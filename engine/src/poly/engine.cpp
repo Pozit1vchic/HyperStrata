@@ -1965,11 +1965,67 @@ void Engine::hfree(void* p) {
 }
 
 void Engine::free_h_res() noexcept {
+    for(auto& window:nemo_spill_windows_)window.release(
+        [](void* p){if(cudaFreeHost(p)!=cudaSuccess)(void)cudaGetLastError();},
+        [](void* p){std::free(p);});
+    nemo_spill_windows_.clear();nemo_window_bytes_=0;
     h_res_buf_.release(
         [](void* p) {
             if (cudaFreeHost(p) != cudaSuccess) cudaGetLastError();
         },
         [](void* p) { std::free(p); });
+}
+
+// Exact host residual tier for long single-request Nemo prompts. A 70K request can
+// otherwise compete with locked experts for up to 2 GiB of pinned memory per
+// read. Each host transfer stays wholly inside ONE registered or pageable pack.
+// No managed-memory migration or cross-region DMA. Bound total locked memory;
+// RAM exhausted or oversize requests do not cause repeated large pin attempts.
+bool Engine::prepare_nemo_spill_windows(int first,size_t row_bytes,size_t& pinned,size_t& pageable) {
+    pinned=pageable=0;
+    if(first<0 || (size_t)first>=packs_.size() || !row_bytes)return false;
+    const size_t count=packs_.size()-(size_t)first;
+    const size_t floor=host_min_free_bytes_>0 ? (size_t)host_min_free_bytes_ : size_t(3)<<30;
+    constexpr size_t max_pinned=size_t(256)<<20;
+    const size_t avail=ram_available();
+    const size_t pin_cap=avail ? (std::min)(max_pinned,avail>floor ? (avail-floor)/2:0) : 0;
+    bool reuse=!h_res_buf_.ptr && nemo_spill_windows_.size()==count;
+    for(size_t i=0;reuse && i<count;++i){
+        const auto& w=nemo_spill_windows_[i];const int m=packs_[(size_t)first+i].m;
+        if(m<=0 || (size_t)m>SIZE_MAX/row_bytes || w.bytes!=(size_t)m*row_bytes || !w.ptr){reuse=false;break;}
+        if(w.pinned)pinned+=w.bytes;else pageable+=w.bytes;
+    }
+    if(reuse && pinned<=pin_cap)return true;
+    pinned=pageable=0;
+    free_h_res();
+    try {
+        nemo_spill_windows_.resize(count);
+        bool try_pin=true;
+        for(size_t i=0;i<count;++i){
+            const int m=packs_[(size_t)first+i].m;
+            if(m<=0 || (size_t)m>SIZE_MAX/row_bytes)throw std::overflow_error("invalid prompt spill window");
+            const size_t bytes=(size_t)m*row_bytes;
+            auto& w=nemo_spill_windows_[i];
+            if(try_pin && bytes<=pin_cap-pinned) {
+                void* ptr=nullptr;
+                const auto err=cudaMallocHost(&ptr,bytes);
+                if(err==cudaSuccess && ptr){w.ptr=(float*)ptr;w.pinned=true;pinned+=bytes;}
+                else if(err==cudaErrorMemoryAllocation
+#if defined(_WIN32) && !defined(STRATA_GPU_METAL) && !defined(STRATA_GPU_SYCL) && !defined(STRATA_USE_HIP) && !defined(STRATA_HIP_GFX906)
+                        || err==cudaErrorAlreadyMapped || err==cudaErrorHostMemoryAlreadyRegistered
+#endif
+                ){(void)cudaGetLastError();try_pin=false;}
+                else {ck(err,"pinning a prompt spill window");try_pin=false;}
+            }
+            if(!w.ptr){
+                w.ptr=(float*)std::malloc(bytes);
+                if(!w.ptr)throw std::bad_alloc();
+                pageable+=bytes;
+            }
+            w.rows=m;w.bytes=bytes;nemo_window_bytes_+=bytes;
+        }
+    } catch(...) { free_h_res();throw; }
+    return true;
 }
 
 void Engine::alloc_h_res(int need_rows, size_t r_bytes) {
@@ -8793,7 +8849,7 @@ void Engine::end_read() {
     // Release large page-locked prompt residual buffers (512 MiB..2 GiB at 16K..64K context) once a read ends
     // when Windows commit/available RAM is tight, restoring commit headroom before decode begins without
     // triggering severe host-RAM eviction of resident PLE or hot decode experts.
-    if (h_res_buf_.ptr && h_res_buf_.bytes >= (size_t(256) << 20)) {
+    if (h_res_buf_.bytes >= (size_t(256) << 20) || nemo_window_bytes_ >= (size_t(256) << 20)) {
         const size_t avail_now = ram_available();
         const size_t floor_now = host_min_free_bytes_ ? (size_t) host_min_free_bytes_ : (size_t(3) << 30);
         if (avail_now > 0 && avail_now < floor_now) {
@@ -13466,7 +13522,7 @@ size_t Engine::shrink_host_ram(size_t target_bytes) {
     drop_next_gather();
     if (!in_read_) {
         OnCard here(device_, split_);
-        if (!h_marks_.empty() || h_res_buf_.ptr) {
+        if (!h_marks_.empty() || h_res_buf_.ptr || nemo_window_bytes_) {
             sync_st("host RAM shrink");
         }
         for (uint8_t* p : h_marks_) {
@@ -13475,8 +13531,8 @@ size_t Engine::shrink_host_ram(size_t target_bytes) {
         }
         h_marks_.clear();
         marks_wanted_ = 0;
-        if (h_res_buf_.ptr) {
-            freed += h_res_buf_.bytes;
+        if (h_res_buf_.ptr || nemo_window_bytes_) {
+            freed += h_res_buf_.bytes+nemo_window_bytes_;
             free_h_res();
         }
         if (next_pin_[0] || next_pin_[1]) {
@@ -13854,6 +13910,7 @@ const Stats& Engine::stats() const {
         all_stats_.mxfp4_warp_up_calls += s.mxfp4_warp_up_calls;
         all_stats_.mxfp4_raw_stage_calls += s.mxfp4_raw_stage_calls;
 
+        all_stats_.target_argmax_sharded_picks += s.target_argmax_sharded_picks;
         all_stats_.target_argmax_picks += s.target_argmax_picks;
         all_stats_.hsd_draft_id_picks += s.hsd_draft_id_picks;
         all_stats_.nemo_prefill_grouped_layers += s.nemo_prefill_grouped_layers;
@@ -13904,6 +13961,12 @@ const Stats& Engine::stats() const {
         all_stats_.nemo_resident_residual_reads += s.nemo_resident_residual_reads;
         all_stats_.nemo_resident_residual_rows += s.nemo_resident_residual_rows;
         all_stats_.nemo_resident_residual_avoided_bytes += s.nemo_resident_residual_avoided_bytes;
+        all_stats_.nemo_tiered_residual_reads += s.nemo_tiered_residual_reads;
+        all_stats_.nemo_tiered_residual_rows += s.nemo_tiered_residual_rows;
+        all_stats_.nemo_tiered_residual_avoided_bytes += s.nemo_tiered_residual_avoided_bytes;
+        all_stats_.nemo_host_window_reads += s.nemo_host_window_reads;
+        all_stats_.nemo_host_window_pinned_bytes += s.nemo_host_window_pinned_bytes;
+        all_stats_.nemo_host_window_pageable_bytes += s.nemo_host_window_pageable_bytes;
         all_stats_.nemo_partial_residual_reads += s.nemo_partial_residual_reads;
         all_stats_.nemo_partial_residual_rows += s.nemo_partial_residual_rows;
         all_stats_.nemo_partial_residual_avoided_bytes += s.nemo_partial_residual_avoided_bytes;
@@ -26231,6 +26294,22 @@ bool Engine::metal_zero_blit_picks() const noexcept {
 }
 #endif
 
+// Consulted only for an already admissible, ID-only target pick. The choice is
+// immutable for the life of a loaded engine, including CUDA graph capture/replay.
+// Scalar logits_ and the separate (idle here) window's wlogits_ have distinct
+// allocations; no speculative window, draft or full-logit client is active.
+bool Engine::target_argmax_shards_enabled() const noexcept {
+#if !defined(STRATA_GPU_METAL) && !defined(STRATA_GPU_SYCL) && !defined(STRATA_USE_HIP)
+    static const bool on=[] {
+        const auto* v=std::getenv("HYPERSTRATA_TARGET_ARGMAX_SHARDS");return v && std::strcmp(v,"1")==0;
+    }();
+    return on && !opt_.all_logits && !opt_.dump && n_vocab_>=65536 && n_vocab_<=(1<<24) &&
+           wlogits_rows_>=1 && wlogits_ && logits_!=wlogits_ && (reinterpret_cast<uintptr_t>(wlogits_)&7)==0;
+#else
+    return false;
+#endif
+}
+
 bool Engine::target_argmax_available() const {
 #if !defined(STRATA_GPU_METAL) && !defined(STRATA_GPU_SYCL) && !defined(STRATA_USE_HIP)
     return dynamic_cast<const Nemochonk*>(this) != nullptr && !next_ && !pass_ && !split_ && !block_pass_ &&
@@ -26438,7 +26517,9 @@ bool Engine::try_eval_full_graph(const int32_t* tokens, bool picks, bool keep_lo
                 if (picks) {
 #if !defined(STRATA_USE_HIP)
                     if (target_argmax) {
-                        target_argmax_token_checked(logits_, n_vocab_, reinterpret_cast<int32_t*>(d_picks_), st_);
+                        if(target_argmax_shards_enabled())
+                            hsd_argmax_rows_checked(logits_,n_vocab_,1,d_picks_,wlogits_,32u*8u,st_);
+                        else target_argmax_token_checked(logits_,n_vocab_,reinterpret_cast<int32_t*>(d_picks_),st_);
                         ck(cudaMemcpyAsync(&h_picks_[0].token, d_picks_, sizeof(int32_t), cudaMemcpyDeviceToHost, cs(st_)), "target argmax");
                     } else
 #endif
@@ -26464,7 +26545,10 @@ bool Engine::try_eval_full_graph(const int32_t* tokens, bool picks, bool keep_lo
     picks_has_logits_ = picks && keep_logits;
     sync_st("eval");
 #endif
-    if (target_argmax) { target_argmax_last_ = true; ++stats_.target_argmax_picks; }
+    if(target_argmax) {
+        target_argmax_last_=true;++stats_.target_argmax_picks;
+        if(target_argmax_shards_enabled())++stats_.target_argmax_sharded_picks;
+    }
     for (int il = lo_; il < hi_; il = next_layer(il))
         stats_.gpu_experts += layers_[(size_t) il].moe ? n_used_ : 0;
     on_eval_done(pos_, 1);
@@ -26772,7 +26856,9 @@ void Engine::eval(const int32_t* tokens, int n, bool want_logits) {
                     // This is a private token-only write to the first field; the
                     // probability field is never read by target_pick_ready/picked.
                     // Ordinary draft/grammar paths overwrite the full struct.
-                    target_argmax_token_checked(logits_, n_vocab_, reinterpret_cast<int32_t*>(d_picks_), st_);
+                    if(target_argmax_shards_enabled())
+                        hsd_argmax_rows_checked(logits_,n_vocab_,1,d_picks_,wlogits_,32u*8u,st_);
+                    else target_argmax_token_checked(logits_, n_vocab_, reinterpret_cast<int32_t*>(d_picks_), st_);
                     ck(cudaMemcpyAsync(&h_picks_[0].token, d_picks_, sizeof(int32_t), cudaMemcpyDeviceToHost, cs(st_)), "target argmax");
                     return;
                 }
@@ -26808,7 +26894,10 @@ void Engine::eval(const int32_t* tokens, int n, bool want_logits) {
         if (want_logits) {
             sync_st("eval");
             if (uma_picks) h_picks_[0] = uma_picks[0];
-            if (target_argmax) { target_argmax_last_ = true; ++stats_.target_argmax_picks; }
+            if(target_argmax) {
+                target_argmax_last_=true;++stats_.target_argmax_picks;
+                if(target_argmax_shards_enabled())++stats_.target_argmax_sharded_picks;
+            }
         }
 #if !defined(STRATA_GPU_METAL)
         if (folded_use) {
@@ -27330,43 +27419,67 @@ bool Engine::read(const int32_t* tokens, int n, const Mark* marks, int n_marks,
         Engine& owner; float* ptr=nullptr;
         ~StageLease(){ if(ptr) owner.release_prompt_residual_stage(); }
     } stage_lease{*this};
-    int lease_first=n_packs;
+    int lease_first=n_packs, lease_stop=n_packs, kept_packs=0;
     size_t lease_rows=0;
+    bool full_loan=false;
     if(extra_allowed && !resident_in_scratch) {
-        const char* stage_flag=std::getenv("HYPERSTRATA_NEMO_RESIDUAL_STAGE_LOAN");
-        if(stage_flag && !std::strcmp(stage_flag,"1")) {
-            int p=2;
-            while(p<n_packs &&
-                (size_t)(packs_[(size_t)p].at+packs_[(size_t)p].m-packs_[2].at)<=extra_capacity) ++p;
+        const auto on=[](const char* name){
+            const char* v=std::getenv(name);return v && !std::strcmp(v,"1");
+        };
+        const bool partial=on("HYPERSTRATA_NEMO_PARTIAL_RESIDUAL");
+        const bool stage=on("HYPERSTRATA_NEMO_RESIDUAL_STAGE_LOAN");
+        // Whole-pack fit with checkpoint-shortened packs. Use row spans, not
+        // a division by the nominal batch. No token, mask or layer reorder.
+        const auto end_fitting=[&](int begin,int limit,size_t cap){
+            int p=begin;
+            if(p>=limit)return p;
+            const size_t at=(size_t)packs_[(size_t)p].at;
+            while(p<limit && (size_t)packs_[(size_t)p].at+(size_t)packs_[(size_t)p].m-at<=cap)++p;
+            return p;
+        };
+        if(stage) {
+            const int p=end_fitting(2,n_packs,extra_capacity);
             if(p<n_packs) {
                 const size_t more=(size_t)(all-packs_[(size_t)p].at);
-                if(more && more<=SIZE_MAX/r_row) {
-                    stage_lease.ptr=borrow_prompt_residual_stage(more*r_row);
-                    if(stage_lease.ptr) {lease_first=p;lease_rows=more;}
+                if(more && more<=SIZE_MAX/r_row){
+                    stage_lease.ptr=borrow_prompt_residual_stage(more*r_row,partial);
+                    if(stage_lease.ptr){lease_first=p;lease_rows=more;full_loan=true;}
+                }
+            }
+        }
+        if(!full_loan && partial) {
+            // Reserve both original r_ halves for the spilled suffix.
+            kept_packs=end_fitting(0,n_packs-2,extra_capacity);
+            if(stage && kept_packs<n_packs-2) {
+                // Three-tier alternative: scratch + stage prefix + pinned or
+                // pageable suffix. Unlike a full lease the stage starts AFTER
+                // the compact prefix, NOT at pack 2. Nobody points into r_
+                // for resident rows while rs_ owns its ping/pong suffix.
+                const size_t capacity=residual_stage_capacity_floats(true)/r_row;
+                const int stop=end_fitting(kept_packs,n_packs-2,capacity);
+                if(stop>kept_packs){
+                    const size_t rows=(size_t)(packs_[(size_t)stop].at-packs_[(size_t)kept_packs].at);
+                    stage_lease.ptr=borrow_prompt_residual_stage(rows*r_row,true);
+                    if(stage_lease.ptr){lease_first=kept_packs;lease_stop=stop;lease_rows=rows;kept_packs=stop;}
                 }
             }
         }
     }
-    const bool resident_residual=resident_in_scratch || stage_lease.ptr!=nullptr;
-    int kept_packs=0;
-    if(extra_allowed && !resident_residual) {
-        const char* partial=std::getenv("HYPERSTRATA_NEMO_PARTIAL_RESIDUAL");
-        if(partial && !std::strcmp(partial,"1")) {
-            // Reserve both original ping/pong lanes for the spilled suffix.
-            // Retain whole packs only: no changed model chunk boundaries,
-            // no extra transfers for the partial prefix, and at least two
-            // suffix packs so the original wrap-around schedule is valid.
-            while(kept_packs<n_packs-2 &&
-                (size_t)(packs_[(size_t)kept_packs].at+packs_[(size_t)kept_packs].m)<=extra_capacity) ++kept_packs;
-        }
-    }
+    const bool resident_residual=resident_in_scratch || full_loan;
     const size_t kept_rows=kept_packs ? (size_t)packs_[(size_t)kept_packs].at : 0;
     const bool host=n_packs>2 && !resident_residual;
     const auto spill=[&](int p){return host && p>=kept_packs;};
     int64_t residual_htod=0,residual_dtoh=0;
     const int host_rows=all-(int)kept_rows;
-    if(host && (!h_res_buf_.ptr || h_res_buf_.rows<host_rows))
-        alloc_h_res(host_rows,r_bytes);
+    size_t pinned_windows=0,pageable_windows=0;
+    const char* window_flag=extra_allowed && host ? std::getenv("HYPERSTRATA_NEMO_WINDOWED_SPILL") : nullptr;
+    const bool windowed=window_flag && !std::strcmp(window_flag,"1") &&
+        (size_t)host_rows >= ((size_t(256)<<20)+r_bytes-1)/r_bytes &&
+        prepare_nemo_spill_windows(kept_packs,r_bytes,pinned_windows,pageable_windows);
+    if(host && !windowed) {
+        if(!nemo_spill_windows_.empty())free_h_res();
+        if(!h_res_buf_.ptr || h_res_buf_.rows<host_rows)alloc_h_res(host_rows,r_bytes);
+    }
     // Initial embeddings and the first async fetch precede the older inner
     // try/catch below. Protect them as well if a setup error throws.
     struct ResidualUnwind {
@@ -27376,7 +27489,7 @@ bool Engine::read(const int32_t* tokens, int n, const Mark* marks, int n_marks,
             if(has_host && rs)(void)cudaStreamSynchronize(cs(rs));
             if(st)(void)cudaStreamSynchronize(cs(st));
         }
-    } residual_unwind{st_,rs_,host,resident_residual||kept_packs>0,std::uncaught_exceptions()};
+    } residual_unwind{st_,rs_,host,host||resident_residual,std::uncaught_exceptions()};
 #if defined(STRATA_GPU_METAL)
     // A pinned residual buffer can be read and written directly by every layer on UMA.
     float* const d_h_res = host && (metal_zero_copy_res_ || opt_.moe_agg) && h_res_buf_.pinned
@@ -27392,9 +27505,12 @@ bool Engine::read(const int32_t* tokens, int n, const Mark* marks, int n_marks,
         n_co == 0 && all_single_pack && n_packs >= 2 && all >= kStageRows && (!host || uma_res) &&
         mm_rows_active(n_embd_) && mm_rows_active(n_ff_exp_) && (n_embd_ % 64 == 0);
 #endif
-    const auto home = [&](int p) { return h_res_buf_.ptr + ((size_t)packs_[(size_t)p].at-kept_rows)*r_row; };
+    const auto home = [&](int p) {
+        return windowed ? nemo_spill_windows_[(size_t)(p-kept_packs)].ptr :
+            h_res_buf_.ptr + ((size_t)packs_[(size_t)p].at-kept_rows)*r_row;
+    };
     const auto half = [&](int p) {
-        if(stage_lease.ptr && p>=lease_first)
+        if(stage_lease.ptr && p>=lease_first && p<lease_stop)
             return stage_lease.ptr+(size_t)(packs_[(size_t)p].at-packs_[(size_t)lease_first].at)*r_row;
         if(resident_residual && p>=2)
             return nemo_residual_extra_+(size_t)(packs_[(size_t)p].at-packs_[2].at)*r_row;
@@ -27893,6 +28009,11 @@ bool Engine::read(const int32_t* tokens, int n, const Mark* marks, int n_marks,
         stats_.nemo_layer_major_rows+=n;
         stats_.nemo_residual_htod_bytes+=residual_htod;
         stats_.nemo_residual_dtoh_bytes+=residual_dtoh;
+        if(windowed) {
+            ++stats_.nemo_host_window_reads;
+            stats_.nemo_host_window_pinned_bytes+=(int64_t)pinned_windows;
+            stats_.nemo_host_window_pageable_bytes+=(int64_t)pageable_windows;
+        }
         if(resident_residual) {
             ++stats_.nemo_resident_residual_reads;
             stats_.nemo_resident_residual_rows+=n;
@@ -27905,6 +28026,12 @@ bool Engine::read(const int32_t* tokens, int n, const Mark* marks, int n_marks,
                 stats_.nemo_residual_stage_loan_rows+=(int64_t)lease_rows;
             }
         } else if(kept_rows) {
+            if(stage_lease.ptr && lease_rows){
+                ++stats_.nemo_tiered_residual_reads;
+                stats_.nemo_tiered_residual_rows+=(int64_t)lease_rows;
+                // Incremental bytes vs the scratch-only partial tier, not all kept rows.
+                stats_.nemo_tiered_residual_avoided_bytes+=2LL*(turns-1)*(int64_t)lease_rows*(int64_t)r_bytes;
+            }
             ++stats_.nemo_partial_residual_reads;
             stats_.nemo_partial_residual_rows+=(int64_t)kept_rows;
             stats_.nemo_partial_residual_avoided_bytes+=2LL*(turns-1)*(int64_t)kept_rows*(int64_t)r_bytes;

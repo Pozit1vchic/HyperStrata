@@ -135,7 +135,7 @@ def _live(directory):
     finally:os.close(fd)
 
 @contextlib.contextmanager
-def control_record(state,port,model,proc,*,console=True,kind='serve'):
+def control_record(state,port,model,proc,*,console=True,kind='serve',maintenance=None):
     """One private nonce directory per run. No PID reuse, unauthenticated HTTP or global taskkill."""
     parent=private_dir(state/'live')
     d=private_dir(parent/secrets.token_hex(16))
@@ -143,7 +143,7 @@ def control_record(state,port,model,proc,*,console=True,kind='serve'):
     done=threading.Event()
     def watcher():
         while not done.wait(.75):
-            if flag.exists():
+            if flag.exists() or (maintenance is not None and maintenance.queued()):
                 try:
                     if proc.stdin:proc.stdin.close()  # native owner-fd lifecycle
                 except (OSError,ValueError):pass

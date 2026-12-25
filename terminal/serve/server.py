@@ -8928,6 +8928,7 @@ class Service:
         if not self.fifo.acquire(timeout=self.switch_wait_s):
             raise ModelBusy("a request is still running; switch when it has finished")
         try:
+            if getattr(self,'console_tune_wait',False):raise ModelBusy('Offline Auto-Tune handoff is pending.')
             with self.status_lock:
                 if self.status.get("busy") or self.status.get("queued") or self.live_reqs:
                     raise ModelBusy("a request is still running; switch when it has finished")
@@ -8959,6 +8960,8 @@ class Service:
                     except (OSError, RuntimeError):
                         pass
             self.engine, self.tok, self.template, self.vision = engine, tok, template, vision
+            self.console_tune_origin = False
+            self.console_launch_strategy = None  # an in-process model switch did not launch the attested tuned config
             self.model = cfg.get("model_name", target["id"])
             self.sampling_defaults = dict(sampling_defaults or {})
             self.effort_end = bool(effort_end)
@@ -9902,6 +9905,7 @@ class Service:
     def ensure_loaded(self):
         """Start the engine if it is not running (unloaded, or it died - issue #27), after the before_load hook and
         the free-VRAM check.  The caller holds self.fifo."""
+        if getattr(self,'console_tune_wait',False):raise GpuBusy('Owner authorized offline Auto-Tune; model loads are paused.')
         if self.loaded() and not self._vision_down():
             return
         hook_failed = None
@@ -12795,7 +12799,11 @@ class Service:
         # had 416 tokens left in a full 32K context, thought through all of them and gave no answer.
         ctx = self.engine.max_context or getattr(self.engine, "known_ctx", 0)
         by_context = bool(max_new) and ctx > 0 and max_new >= ctx - CTX_SLACK - len(ids)
-        if (thinking and not budget and self.answer_room and max_new
+        # Unlimited is an explicit Console request, never inferred from ordinary "0".
+        # It removes the answer-room reasoning cap, NOT max_new, context, stop, or cancellation.
+        unlimited_reasoning = ((sampling or {}).get("hyperstrata_reasoning_budget") == "unlimited"
+                               and (sampling or {}).get("reasoning_budget_tokens") == 0)
+        if (thinking and not budget and self.answer_room and not unlimited_reasoning and max_new
                 and (max_new >= ANSWER_ROOM_MIN_CAP or by_context)):
             # 0.1.45: max_tokens counts the thinking too.  A client that caps the reply at 8192 (the desktop agent's
             # harness sends max_completion_tokens: 8192 on every request) and a task the model thinks long about got
@@ -13789,6 +13797,8 @@ class Service:
                                 fresh = getattr(self.engine, "last", None)
                                 if fresh is not None and fresh is not before:      # the engine's clock for THIS request
                                     timings = request_timings(seen, n, last)
+                                    if timings is not None and first_engine_token_s is not None:
+                                        timings["ttft_ms"] = round(first_engine_token_s * 1000, 3)
                                     if timings is not None and perf_record is not None:
                                         timings["hyperstrata_perf400"] = perf_record
                                     self.last_timings = dict(timings, at=int(time.time())) if timings else None
@@ -13960,7 +13970,7 @@ def run_with_mcp(svc: Service, hub, messages, tools, kw, ids, thinking, max_new,
     turn as always (the client answers it).  MCP calls written in the same answer are then not run (their results
     could not reach the model before the client's)."""
     max_rounds = int(hub.settings["max_rounds"])
-    total, rounds, done = 0, 0, None
+    total, total_reasoning, rounds, done = 0, 0, 0, None
     finalizing = False
     messages = list(messages)
     while True:
@@ -13985,6 +13995,7 @@ def run_with_mcp(svc: Service, hub, messages, tools, kw, ids, thinking, max_new,
                     reasoning.append(ev.text)
             yield kind, x
         total += done["completion_tokens"]
+        total_reasoning += done.get("reasoning_tokens") or 0
         run_them = calls and not own_calls and not finalizing and done["finish"] == "stop" and not cancel.is_set()
         if not run_them:
             for c in calls:                              # announced, never run: close them in the client's view
@@ -14047,7 +14058,8 @@ def run_with_mcp(svc: Service, hub, messages, tools, kw, ids, thinking, max_new,
         except ClientGone:                                      # #1999: the client left while a picture was prepared
             done = {**done, "finish": "cancel"}
             break
-    yield "done", {**done, "completion_tokens": total, "prompt_tokens": len(ids)}
+    yield "done", {**done, "completion_tokens": total, "reasoning_tokens": total_reasoning,
+                   "prompt_tokens": len(ids), "hyperstrata_multi_round": rounds > 0}
 
 
 # ------------------------------------------------------------------------------------------------ OpenAI
@@ -14078,6 +14090,25 @@ def openai_chunks(svc: Service, req: dict, ids, thinking, tools, max_new, cancel
     an empty delta and a `strata_mcp` field, which a client that asked for the tools reads.  `force`: see Service.run."""
     cid, created = "chatcmpl-" + uuid.uuid4().hex[:24], int(time.time())
     model = svc.model_for(req)
+    # Optional UI-only measurement. No extra tokenizer work for other API clients.
+    # Count the displayed answer with the tokenizer captured for THIS request; bounded;
+    # explicitly distinguish retokenized text from native output IDs (which include wrappers).
+    collect_text = req.get("hyperstrata_chat_metrics") is True
+    metric_tok = svc.tok if collect_text else None
+    metric_engine = svc.engine if collect_text else None
+    metric_generation = getattr(metric_engine, "gen", None)
+    metric_strategy = getattr(svc, "console_launch_strategy", None) if collect_text else None
+    visible_parts = []
+    visible_chars = 0
+    def track_visible(piece):
+        nonlocal visible_chars, collect_text
+        if collect_text and piece:
+            visible_chars += len(piece)
+            if visible_chars > 65536 or len(visible_parts) >= 32768:
+                collect_text = False
+                visible_parts.clear()
+            else:
+                visible_parts.append(piece)
     strata_progress = getattr(cancel, "_strata_progress", None)
     # llama.cpp's flag, and its default: a client that wants prompt progress asks for it, and nothing changes for one
     # that does not.  When opt-in per-request X-Strata-Progress is active, it supersedes legacy global prompt_progress
@@ -14152,6 +14183,8 @@ def openai_chunks(svc: Service, req: dict, ids, thinking, tools, max_new, cancel
             c["strata_mcp"] = x
             yield c
         elif kind == "sse_batch":
+            if collect_text and x[0] == "content":
+                track_visible(x[2])
             if strata_progress is not None:
                 strata_progress.close()
             yield (_RAW_SSE_BATCH, x[0], x[1], x[2])
@@ -14163,6 +14196,8 @@ def openai_chunks(svc: Service, req: dict, ids, thinking, tools, max_new, cancel
                 yield from first()
                 yield with_lp(chunk({"reasoning_content": ev.text}), "reasoning_content")
             elif ev.kind == "content" and ev.text:
+                if collect_text:
+                    track_visible(ev.text)
                 if strata_progress is not None:
                     strata_progress.close()
                 yield from first()
@@ -14204,6 +14239,21 @@ def openai_chunks(svc: Service, req: dict, ids, thinking, tools, max_new, cancel
                              "total_tokens": pt + x["completion_tokens"],
                              # the part of the prompt the conversation cache already held (OpenAI's field)
                              "prompt_tokens_details": {"cached_tokens": x.get("reused") or 0}}
+            if type(x.get("reasoning_tokens")) is int:
+                details = {"reasoning_tokens": x["reasoning_tokens"]}
+                if collect_text and not x.get("hyperstrata_multi_round"):
+                    try:
+                        details["visible_text_retokenized"] = len(metric_tok.encode(
+                            "".join(visible_parts), parse_special=False)) if visible_parts else 0
+                    except Exception:
+                        pass  # Optional observation must never invalidate a completed generation.
+                last["usage"]["completion_tokens_details"] = details
+            if (metric_strategy and metric_engine is svc.engine
+                    and metric_generation == getattr(svc.engine, "gen", None)
+                    and metric_strategy == getattr(svc, "console_launch_strategy", None)):
+                last["hyperstrata_active_strategy"] = metric_strategy
+            if x.get("hyperstrata_multi_round") and req.get("hyperstrata_chat_metrics") is True:
+                last["hyperstrata_metrics_scope"] = "multi_round"
             if x.get("timings"):
                 last["timings"] = x["timings"]          # llama.cpp's field: the speed its clients show
             if x.get("rejected_tool_calls"):
@@ -14813,15 +14863,38 @@ def make_handler(svc: Service):
                 return
             self._json(200, result, headers=console_api.RESPONSE_HEADERS)
 
+        def _console_tune(self, write=False):
+            from serve import console_api
+            from hyper_cli_state import state_path
+            import hyper_tune_handoff as handoff
+            if write:
+                if not self._preset_access() or not self._own_page("Auto-Tune may be changed"):return
+                if self.headers.get("X-HyperStrata-Action")!="tune":
+                    self._json(403,{"error":{"message":"Explicit same-origin tuning action required"}});return
+            elif not self._authorized_telemetry():return
+            try:
+                if write:
+                    if self._chunked() or int(getattr(self,"_content_length",0))>1024:
+                        self.close_connection=True;self._json(413,{"error":{"message":"Send one small JSON object with Content-Length"}});return
+                    result=handoff.request(svc,json.loads(self._body()))
+                else:
+                    src=handoff.origin_config(svc)
+                    result={**(handoff.public(state_path(),src) if src else {'schema':1,'phase':'unavailable','running':False}),"supported":bool(src),"model":console_api.label(svc.model)}
+            except (TypeError,KeyError,ValueError,OSError,RuntimeError):
+                self._json(409 if write else 503,{"error":{"message":"Auto-Tune unavailable: verify model, idle requests, selection and local permissions in the terminal."}},headers=console_api.RESPONSE_HEADERS);return
+            self._json(200,result,headers=console_api.RESPONSE_HEADERS)
+
         def _console_get(self, path):
             from serve import console_api
             headers = console_api.RESPONSE_HEADERS
             if not getattr(svc, "console_enabled", True):
                 self._json(404, {"error": {"message": "Console is disabled"}}, headers=headers)
                 return
-            if not console_api.local_request(self):
+            if not (console_api.local_request(self) or (path in ("", "/console") and console_api.local_navigation(self))):
                 self._json(403, {"error": {"message": "Console requires a same-origin loopback connection"}}, headers=headers)
                 return
+            if path == "/console/api/v1/tune":
+                self._console_tune();return
             if path == "/console/api/v1/presets":
                 self._console_presets()
                 return
@@ -15299,6 +15372,8 @@ def make_handler(svc: Service):
             path = V1_V1_ALIASES.get(path, path)         # an Anthropic client given ".../v1" as its base posts /v1/v1/messages
             if path.startswith("/v1/") and self._foreign_page():
                 return
+            if path == "/console/api/v1/tune":
+                self._console_tune(write=True);return
             if path == "/console/api/v1/presets":
                 self._console_presets(write=True)
                 return
@@ -17700,6 +17775,10 @@ def _main(argv=None, *, lifecycle_event=None, interrupt_exit_code: int = 0) -> i
                   sampling_defaults=sampling_defaults,
                   fit_max_tokens=a.fit_max_tokens or (not a.no_fit_max_tokens and cfg.get("fit_max_tokens") is not False))
     svc.launch_attestation = launch_attestation
+    svc.console_tune_origin = bool(launch_attestation and os.environ.get('HYPERSTRATA_TUNE_REQUEST'))
+    chosen = os.environ.get("HYPERSTRATA_ACTIVE_STRATEGY", "")
+    svc.console_launch_strategy = (chosen if launch_attestation and re.fullmatch(r"s-[0-9a-f]{12}", chosen)
+                                   and os.environ.get("HYPERSTRATA_ORIGIN_ID") == svc.model else None)
     svc.console_enabled = cfg.get("console_enabled", True) is not False
     svc.offline = a.offline
     svc.max_queue = max_queue

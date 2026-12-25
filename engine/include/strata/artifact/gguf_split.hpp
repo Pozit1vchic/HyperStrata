@@ -17,6 +17,16 @@
 #include <vector>
 
 namespace strata {
+#if defined(_WIN32) && defined(HYPER_DENSE_UTF8_PATHS)
+// MSVC and Zig's libc++ both interpret UTF-8 bytes independent of the OS codepage.
+inline std::filesystem::path dense_utf8_path(const std::string& bytes) {
+#if defined(__cpp_lib_char8_t)
+    return std::filesystem::path(std::u8string(bytes.begin(), bytes.end()));
+#else
+    return std::filesystem::u8path(bytes);
+#endif
+}
+#endif
 
 // Split models: `<name>-00001-of-0000N.gguf` ... `<name>-0000N-of-0000N.gguf`, as llama.cpp's gguf-split names
 // them.  Given ANY shard's path, the shards in split order (the metadata shard, 00001, first); a file without that
@@ -45,7 +55,7 @@ inline std::vector<std::string> gguf_split_paths(const std::string& any) {
         std::string p = any;
         p.replace(at - 5, 5, num);
 #if defined(_WIN32) && defined(HYPER_DENSE_UTF8_PATHS)
-        if (!std::ifstream(std::filesystem::u8path(p), std::ios::binary))
+        if (!std::ifstream(dense_utf8_path(p), std::ios::binary))
 #else
         if (!std::ifstream(p, std::ios::binary))
 #endif

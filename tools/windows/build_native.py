@@ -499,7 +499,7 @@ def main():
             info=json.loads(probe.stdout.decode('utf-8'))
         except (UnicodeError,ValueError):
             info={}
-        expected=dict(schema='hyperstrata.native.build.v1',perf400_abi=19,hyper_perf_schema=109,
+        expected=dict(schema='hyperstrata.native.build.v1',perf400_abi=20,hyper_perf_schema=110,
                       product_version=product_version,source_manifest_sha256=manifest_digest or '')
         if probe.returncode!=0 or not isinstance(info,dict) or any(info.get(k)!=v for k,v in expected.items()):
             raise ValueError('Freshly linked native build marker does not match this source release (exit '+str(probe.returncode)+'). No files installed. Verify compiler/runtime DLL paths and build log.')

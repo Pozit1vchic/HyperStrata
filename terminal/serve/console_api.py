@@ -53,6 +53,20 @@ def local_request(handler):
         return False
     return handler.headers.get("Sec-Fetch-Site") in (None, "same-origin", "none")
 
+def local_navigation(handler):
+    """Only public document navigation between our two loopback origins (different ports).
+    A top-level navigation sends Sec-Fetch-Site: same-site. It grants no API/auth/data access.
+    Do not use for snapshots, changes, assets, aliases to data, or cross-site iframes.
+    """
+    if handler.headers.get('Sec-Fetch-Site')!='same-site' or handler.headers.get('Sec-Fetch-Mode')!='navigate' or handler.headers.get('Sec-Fetch-Dest')!='document':
+        return False
+    try:
+        hosts=handler.headers.get_all("Host") or []
+        port=handler.server.server_address[1]
+        ok_host=len(hosts)==1 and hosts[0].lower() in {f'127.0.0.1:{port}',f'localhost:{port}',f'[::1]:{port}'}
+        return ok_host and ipaddress.ip_address(handler.client_address[0]).is_loopback and not handler.headers.get('Origin')
+    except (ValueError,TypeError,IndexError):return False
+
 def console_path(path):
     return not path or path == "/console" or path.startswith(("/console/", "/console-assets/")) or path == "/console-assets"
 
@@ -229,6 +243,10 @@ def snapshot(svc, control_allowed=True):
               "engine_version":label(info.get("version")), "product_version":label(info.get("hyper_product_version")),
               "uptime_s":max(0,now-svc.started_at), "context":number(svc.reported_ctx()), "active":active,
               "queued":number(live.get("queued")), "state":state}
+    phase=live.get("phase")
+    if phase in ("thinking","answering","reading","generating","loading"):status["phase"]=phase
+    else:status["phase"]=None
+    status["strategy"]=label(getattr(svc,"console_launch_strategy",None))
     metrics = {"decode_tps":decode,"prefill_tps":prefill, "ttft_ms":last.get("ttft_ms"),
                "ttft_scope":"engine queue to first native token; last completed request",
                "rate_scope":"live native progress or latest completed request, not a qualification",
@@ -242,9 +260,21 @@ def snapshot(svc, control_allowed=True):
                "goal_evidence":None}
     vision = scalar_fields(svc.vision_status(),("available","implementation","state","active_device","requested_device",
                                               "cpu_fallback_active","backend_reported","elastic","max_image_tokens","cached_images"))
+    # Frontend choices must match the loaded template AND actual family parser.
+    # An accepted alias is not a distinct level (Mistral medium == high, off == low).
+    effort_info = svc.reasoning_effort_info()
+    effort_levels = list(effort_info.get("supported_efforts") or [])
+    if svc.call_format == "mistral" or svc.qwen4:
+        effort_levels = [v for v in effort_levels if v != "medium"]
+    source = getattr(svc.template, "source", "") or ""
+    if not any(k in source for k in ("reasoning_effort", "enable_thinking", "emit_effort")):
+        effort_levels = []
+    can_budget = bool(effort_levels and (svc.qwen4 or svc.hy4 or svc.call_format in ("function","mistral","inkling")))
     caps = {"chat":bool(control_allowed),"vision":bool(svc.has_vision()),"image":bool(control_allowed and getattr(svc,"images",None) is not None),"video":False,
             "audio":False,"speech":False,"model_3d":False,"documents":False,
-            "reasoning_efforts":svc.supported_reasoning_efforts(),"mtp":bool(svc.has_mtp),
+            "reasoning_efforts":effort_levels, "reasoning_default":effort_info.get("default_effort"),
+            "reasoning_budget":can_budget, "reasoning_unlimited":can_budget,
+            "chat_text_files":True, "mtp":bool(svc.has_mtp),
             "model_control":bool(control_allowed and hasattr(engine,"restart") and hasattr(engine,"unload")),
             "model_add":False,"model_remove":False,
             "config_edit":bool(control_allowed and svc.config_path and getattr(svc,"launch_attestation",None) is None),

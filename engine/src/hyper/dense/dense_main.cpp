@@ -2,6 +2,7 @@
 // The CUDA MoE engine does NOT dispatch here. Text encoding belongs to terminal/hyper_dense_client.py.
 #define HYPER_DENSE_UTF8_PATHS 1
 #include "strata/artifact/dequant.hpp"
+#include "strata/quant/dequant.hpp"
 #include <atomic>
 #include <charconv>
 #include <condition_variable>
@@ -55,9 +56,16 @@ Dec decoder(int t){
 struct Mat {
     const uint8_t*p=nullptr; int t=0,k=0,r=0,be=1,bb=0; Dec dec=nullptr;
     void block(const uint8_t*b,float*out,int n)const{
-        if(t==0)dequantize_f32(b,out,n);else if(t==1)dequantize_f16(b,out,n);else if(t==30)dequantize_bf16(b,out,n);else dec(b,out);
+        if(t==0)dequantize_f32(b,out,n);else if(t==1)dequantize_f16(b,out,n);else if(t==30)dequantize_bf16(b,out,n);else if(dec)dec(b,out);
+        else (void)quant::dequant_row(static_cast<quant::Type>(t),b,out,n); // admitted at tensor bind, complete canonical block only
     }
     size_t stride()const{return size_t(k/be)*bb;}
+    // A row view has exactly the original block layout and lifetime; no mapped
+    // weights or quantized values are copied/requantized for a fused projection.
+    Mat rows(int first,int count)const{
+        require(p&&first>=0&&count>0&&first<=r-count,"invalid fused row group");
+        Mat v=*this;v.p+=size_t(first)*stride();v.r=count;return v;
+    }
     V row(int i)const{V v(k);auto q=p+stride()*i;for(int j=0;j<k;){int n=be==1?std::min(k-j,256):be;
         block(q,v.data()+j,n);j+=n;q+=bb*(n/be);}return v;}
     V apply(const V& x,Work&w,int expert=0)const{
@@ -82,13 +90,13 @@ struct Model {
     Mat tensor(const std::string&n,const std::vector<uint64_t>&dims,bool optional=false){
         size_t s=0; auto t=m.find(n,&s);if(!t&&optional)return {};require(t && t->shape==dims,"missing or incompatible tensor: "+n);
         auto&g=m.shard(s);Mat v;v.k=int(dims.at(0));v.r=int(dims.size()>1?dims.at(1):1);v.t=int(t->type);v.dec=decoder(v.t);
-        require((v.dec||v.t==0||v.t==1||v.t==30)&&block_geometry(t->type,v.be,v.bb)&&v.k%v.be==0&&m.in_bounds(*t,s),"unsupported tensor type, row packing or file range: "+n);
+        require((v.dec||v.t==0||v.t==1||v.t==30||quant::can_dequant(static_cast<quant::Type>(v.t)))&&block_geometry(t->type,v.be,v.bb)&&v.be>0&&v.be<=256&&v.k%v.be==0&&m.in_bounds(*t,s),"unsupported tensor type, row packing or file range: "+n);
         consumed.insert(n);v.p=g.tensor_data(*t);return v;
     }
     V vector(const std::string&n,int d,bool opt=false){auto t=tensor(n,{unsigned(d)},opt);return t.p?t.row(0):V{};}
     Model(const std::string&path,int c,int threads):m(GgufModel::open(path)),workers(threads),ctx(c){
         auto a=m.meta().get("general.architecture");require(a&&a->type==MetaType::STRING,"missing general.architecture");arch=a->s;
-        require(arch=="llama"||arch=="qwen2"||arch=="qwen3"||arch=="qwen3moe"||arch=="gemma","unsupported dense architecture: "+arch);
+        require(arch=="llama"||arch=="qwen2"||arch=="qwen3"||arch=="qwen3moe"||arch=="gemma"||arch=="phi3","unsupported dense architecture: "+arch);
         width=param("embedding_length",1,65536);int n=param("block_count",1,512);nhead=param("attention.head_count",1,1024);nkv=param("attention.head_count_kv",1,nhead,nhead);
         require(width%nhead==0||get("attention.key_length"),"missing independent head width");hd=param("attention.key_length",2,1024,width/nhead);
         require(hd>=2 && hd%2==0 && nhead%nkv==0 && param("attention.value_length",1,1024,hd)==hd && param("rope.dimension_count",1,1024,hd)==hd,"unsupported rotary/GQA geometry");
@@ -131,12 +139,20 @@ struct Model {
             auto M=[&](std::string name,int i,int o){return tensor(stem+name+".weight",{unsigned(i),unsigned(o)});};
             auto B=[&](std::string name,int i){return vector(stem+name+".bias",i,true);};
             p.an=vector(stem+"attn_norm.weight",width);p.fn=vector(stem+"ffn_norm.weight",width);
-            int qw=nhead*hd,kw=nkv*hd;p.q=M("attn_q",width,qw);p.k=M("attn_k",width,kw);p.v=M("attn_v",width,kw);p.o=M("attn_output",qw,width);
+            int qw=nhead*hd,kw=nkv*hd;
+            if(arch=="phi3" && m.find(stem+"attn_qkv.weight")){
+                auto fused=M("attn_qkv",width,qw+2*kw);
+                p.q=fused.rows(0,qw);p.k=fused.rows(qw,kw);p.v=fused.rows(qw+kw,kw);
+            }else{p.q=M("attn_q",width,qw);p.k=M("attn_k",width,kw);p.v=M("attn_v",width,kw);}
+            p.o=M("attn_output",qw,width);
             p.qb=B("attn_q",qw);p.kb=B("attn_k",kw);p.vb=B("attn_v",kw);p.ob=B("attn_output",width);
             if(arch=="qwen3"||arch=="qwen3moe"){p.qn=vector(stem+"attn_q_norm.weight",hd);p.kn=vector(stem+"attn_k_norm.weight",hd);}
             if(experts){p.router=M("ffn_gate_inp",width,experts);
                 auto E=[&](std::string name,int i,int o){return tensor(stem+name+"_exps.weight",{unsigned(i),unsigned(o),unsigned(experts)});};
                 p.g=E("ffn_gate",width,ff);p.u=E("ffn_up",width,ff);p.d=E("ffn_down",ff,width);
+            }else if(arch=="phi3"){
+                auto packed=M("ffn_up",width,2*ff);
+                p.g=packed.rows(0,ff);p.u=packed.rows(ff,ff);p.d=M("ffn_down",ff,width);
             }else{p.g=M("ffn_gate",width,ff);p.u=M("ffn_up",width,ff);p.d=M("ffn_down",ff,width);
                 p.gb=B("ffn_gate",ff);p.ub=B("ffn_up",ff);p.db=B("ffn_down",width);}
         }

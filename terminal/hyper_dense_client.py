@@ -17,7 +17,7 @@ import sys
 
 
 # Candidate dispatch set. The native worker requires exact graph modifiers and tensor shapes.
-CANDIDATE_ARCHES=frozenset({"llama","qwen2","qwen3","qwen3moe","gemma"})
+CANDIDATE_ARCHES=frozenset({"llama","qwen2","qwen3","qwen3moe","gemma","phi3"})
 
 class _Spm:
     """Classic GGUF Llama SPM: greedy scored adjacent merges, leftmost ties, byte fallback."""

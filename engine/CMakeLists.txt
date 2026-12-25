@@ -975,7 +975,7 @@ endif()
 add_subdirectory(src/hyper)
 
 # Standalone CPU compatibility path. No inference-server dependency or changes to CUDA dispatch.
-add_executable(hyperstrata-dense src/hyper/dense/dense_main.cpp)
+add_executable(hyperstrata-dense src/hyper/dense/dense_main.cpp src/quant/dequant.cpp)
 target_include_directories(hyperstrata-dense PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/include)
 target_compile_features(hyperstrata-dense PRIVATE cxx_std_17)
 find_package(Threads REQUIRED)

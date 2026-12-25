@@ -27,6 +27,7 @@ FEATURES = {
     "prefill-gdp-gateprep": "HYPERSTRATA_NEMO_GDP_GATEPREP",
     "prefill-basin-qpack": "HYPERSTRATA_NEMO_BASIN_QPACK",
     "prefill-resident-residual": "HYPERSTRATA_NEMO_RESIDENT_RESIDUAL",
+    "prefill-windowed-spill": "HYPERSTRATA_NEMO_WINDOWED_SPILL",
     "prefill-partial-residual": "HYPERSTRATA_NEMO_PARTIAL_RESIDUAL",
     "prefill-residual-stage-loan": "HYPERSTRATA_NEMO_RESIDUAL_STAGE_LOAN",
     "short-target-stream": "HYPERSTRATA_NEMO_SHORT_TARGET_STREAM",
@@ -41,6 +42,8 @@ FEATURES = {
     "cold-short-direct": "HYPERSTRATA_COLD_DIRECT_MAX_NEW",
     "hsd-cost-reprobe": "HYPERSTRATA_HSD_COST_REPROBE",
     "hsd-width-probe": "HYPERSTRATA_HSD_WIDTH_PROBE",
+    "hsd-context-copy": "HYPERSTRATA_HSD_CONTEXT_COPY",
+    "target-argmax-shards": "HYPERSTRATA_TARGET_ARGMAX_SHARDS",
     "hsd-draft-id": "HYPERSTRATA_HSD_DRAFT_ID",
     "cpu-grouped": "HYPERSTRATA_CPU_GROUPED_VNNI",
     "cpu-overlap": "HYPERSTRATA_NEMO_DECODE_OVERLAP",
@@ -98,7 +101,10 @@ COUNTER_GATES = {
                                   "pre_nemo_resident_residual_capacity_bytes":1,"pre_nemo_compact_scratch_bytes":1,
                                   "pre_nemo_resident_residual_avoided_bytes":1},),
     "prefill-partial-residual": ({"pre_nemo_partial_residual_reads":1,"pre_nemo_partial_residual_rows":1,"pre_nemo_partial_residual_avoided_bytes":1},),
-    "prefill-residual-stage-loan": ({"pre_nemo_residual_stage_loan_bytes":1,"pre_nemo_residual_stage_loan_rows":1},),
+    "prefill-residual-stage-loan": ({"pre_nemo_residual_stage_loan_bytes":1,"pre_nemo_residual_stage_loan_rows":1},
+                                   {"pre_nemo_tiered_residual_reads":1,"pre_nemo_tiered_residual_rows":1,"pre_nemo_tiered_residual_avoided_bytes":1}),
+    "prefill-windowed-spill": ({"pre_nemo_host_window_reads":1,"pre_nemo_host_window_pageable_bytes":1,"pre_nemo_host_window_pinned_bytes":0},
+                              {"pre_nemo_host_window_reads":1,"pre_nemo_host_window_pinned_bytes":1,"pre_nemo_host_window_pageable_bytes":0}),
     "short-target-stream": ({"pre_nemo_short_target_streamed_routes":1},),
     "decode-early-route": ({"dec_nemo_early_route_layers":1},),
     "immutable-mirror": ({"pre_hms_immutable_swap_bytes":1},{"dec_hms_immutable_swap_bytes":1}),
@@ -113,6 +119,8 @@ COUNTER_GATES = {
     "cold-short-direct": ({"pre_graph_cold_deferred":1},{"dec_graph_cold_deferred":1}),
     "hsd-cost-reprobe": ({"hsd_cost_reprobe_rounds":1,"drafts_offered":1},),
     "hsd-width-probe": ({"hsd_width_probe_rounds":1,"hsd_width_probe_kept_rows":1,"drafts_offered":3},),
+    "hsd-context-copy": ({"hsd_context_rounds":1,"hsd_context_accepted":1,"hsd_context_offered":1,"hsd_context_kept":2,"hsd_context_queries":1},),
+    "target-argmax-shards": ({"dec_target_argmax_sharded_picks":1,"dec_target_argmax_picks":1},),
     "hsd-draft-id": ({"dec_hsd_draft_id_picks":1},),
     "hsd-tape": ({"hsd_tape_rows":1,"hsd_tape_bytes":1,"hsd_tape_replayed_rows":0,"hsd_dense_cap":2},),
     "hsd-wide8": ({"hsd_wide_rounds":1,"hsd_wide_rows":8,"hsd_wide_kept_rows":1,"hsd_wide_offered":7,"hsd_wide_accepted":0,"hsd_wide_checkpoint_bytes":1,"hsd_wide_recurrent_bytes":1,"drafts_offered":7},),
@@ -138,11 +146,18 @@ def path_activity(name, work_rows):
                 elif name=="prefill-sparse-latent":
                     sparse,total=row["pre_nemo_prefill_sparse_latent_rows"],row["pre_nemo_prefill_sparse_latent_total_rows"]
                     if 8*sparse>total:continue
+                elif name=="prefill-windowed-spill":
+                    if row["pre_nemo_host_window_pinned_bytes"]>(256<<20)*row["pre_nemo_host_window_reads"]:continue
                 elif name=="hsd-dense-run":
                     rows=row["hsd_dense_run_rows"]
                     if row["hsd_dense_cap"] not in (2,4,8) or row["hsd_dense_run_replayed_rows"]>rows or row["hsd_dense_attn_rows"]>rows:continue
                 elif name=="mxfp4-decode-fused-up":
                     if row["dec_mxfp4_decode_fused_up_calls"]>row["dec_mxfp4_decode_fused_up_routes"]:continue
+                elif name=="hsd-context-copy":
+                    rounds,offered,accepted,kept,queries=(row["hsd_context_"+k] for k in ("rounds","offered","accepted","kept","queries"))
+                    if not rounds<=queries or not rounds<=offered<=3*rounds or not 0<=accepted<=offered or not rounds<=kept<=rounds+accepted or kept<rounds+accepted-1:continue
+                elif name=="target-argmax-shards":
+                    if row["dec_target_argmax_sharded_picks"]>row["dec_target_argmax_picks"]:continue
                 elif name=="hsd-width-probe":
                     rounds=row["hsd_width_probe_rounds"];kept=row["hsd_width_probe_kept_rows"];offered=row["drafts_offered"]
                     promoted=row.get("hsd_width_probe_promoted")
@@ -160,11 +175,11 @@ def path_activity(name, work_rows):
 
 FRESH_ACTIVITY_MIN={
     "prefill-resident-residual":4097,"mxfp4-compact-grid":2048,"nemo-idx-bitonic":8192,
-    "prefill-partial-residual":8193,"prefill-residual-stage-loan":8193,"mxfp4-tile96":2048,
+    "prefill-windowed-spill":8193,"prefill-partial-residual":8193,"prefill-residual-stage-loan":8193,"mxfp4-tile96":2048,
     "basin-scratch-compact":8192,"prefill-gdp-gateprep":512,"prefill-basin-qpack":8192,
     "prefill-basin-flash":8192,"prefill-sparse-latent":512,"mxfp4-k128-stage":2048,
 }
-LONG_DECODE_ACTIVITY={"mxfp4-decode-fused-up","hsd-dense-run"}
+LONG_DECODE_ACTIVITY={"mxfp4-decode-fused-up","hsd-dense-run","hsd-context-copy","target-argmax-shards"}
 EXTREME_SCALAR={"prefill-basin-flash","prefill-sparse-latent","mxfp4-decode-fused-up",
                 "elastic-mirror","prompt-seed","duplex-swaps"}
 def validate_extreme_features(features,args,env,config=None):
@@ -174,6 +189,10 @@ def validate_extreme_features(features,args,env,config=None):
         raise ValueError("flash Basin and qpack are alternate attention arms; isolate them")
     if "prefill-sparse-latent" in features and "prefill-pipeline" not in features:
         raise ValueError("prefill-sparse-latent requires the explicit prefill-pipeline trial")
+    if "hsd-context-copy" in features and ("hsd-batch" not in features or {"hsd-wide8","hsd-width-probe","hsd-cost-reprobe"} & features):
+        raise ValueError("hsd-context-copy needs ordinary batched HSD, not wide8 or a competing repricer")
+    if "target-argmax-shards" in features and "target-argmax" not in features:
+        raise ValueError("target-argmax-shards requires the identical checked target-argmax baseline")
     if "hsd-dense-run" in features and not {"hsd-wide8","hsd-tape"}<=features:
         raise ValueError("hsd-dense-run requires HSD8 and recurrent tape")
     if "hsd-dense-run" in features and str(env.get("HYPERSTRATA_HKS_PROFILE",os.environ.get("HYPERSTRATA_HKS_PROFILE",""))):
@@ -418,7 +437,7 @@ def create_candidate(config_path, output, features, pipe_rows=None, hks_profile=
             raise ValueError("stage/traffic experiments require the existing prefill pipeline (1..8192 rows)")
         if "lend-stage" in features or str(inherited_env.get("STRATA_NEMO_LEND","0")) not in ("","0"):
             raise ValueError("stage/traffic experiments cannot combine with lending stage memory")
-    if {"prefill-partial-residual","prefill-residual-stage-loan"} & set(features) and not {"prefill-compact-scratch","prefill-resident-residual"} <= set(features):
+    if {"prefill-partial-residual","prefill-residual-stage-loan","prefill-windowed-spill"} & set(features) and not {"prefill-compact-scratch","prefill-resident-residual"} <= set(features):
         raise ValueError("residual extensions require existing prefill-compact-scratch and prefill-resident-residual")
     if "prefill-resident-residual" in features and "prefill-compact-scratch" not in features:
         raise ValueError("prefill-resident-residual borrows compact scratch only; requires prefill-compact-scratch")
@@ -444,7 +463,7 @@ def create_candidate(config_path, output, features, pipe_rows=None, hks_profile=
         raise ValueError("width probe and cost re-probe are separate admission policies")
     if {"hsd-draft-id","hsd-cost-reprobe","hsd-width-probe"} & set(features) and "hsd-batch" not in features:
         raise ValueError("HSD draft-ID/reprobe experiments need hsd-batch; they cannot change initial admission")
-    no_draft_features=stream_feats|EXTREME_SCALAR|{"prefill-gdp-gateprep","prefill-basin-qpack","basin-scratch-compact","prefill-compact-scratch","prefill-resident-residual","prefill-partial-residual","prefill-residual-stage-loan","nemo-idx-bitonic","immutable-mirror","cold-short-direct","decode-early-route","cpu-overlap","cpu-pipeline","lend-stage","target-argmax","prefill-cpu-overlap"}
+    no_draft_features=stream_feats|EXTREME_SCALAR|{"prefill-gdp-gateprep","prefill-basin-qpack","basin-scratch-compact","prefill-compact-scratch","prefill-resident-residual","prefill-partial-residual","prefill-residual-stage-loan","prefill-windowed-spill","nemo-idx-bitonic","immutable-mirror","cold-short-direct","decode-early-route","cpu-overlap","cpu-pipeline","lend-stage","target-argmax","prefill-cpu-overlap"}
     if no_draft_features & set(features) and ("hsd-batch" in features or "--no-draft" not in args or
             cfg.get("mtp") is True or cfg.get("drafting") not in (None,"off")):
         raise ValueError("scalar CPU/target/lending experiments require a no-draft baseline; keep its native --no-draft, layout, and graphs")

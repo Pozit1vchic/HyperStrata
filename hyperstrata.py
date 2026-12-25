@@ -76,17 +76,26 @@ def native(name,explicit=None,optional=False):
 def default_state():
     return cli_state.state_path()
 def doctor(a):
-    dev=hat.inventory(native('hyperstrata',a.exe,optional=True),ROOT)
+    from importlib.util import find_spec
+    try:
+        primary=native('hyperstrata',a.exe)
+        problem=None
+    except ValueError as exc:
+        primary=None;problem=str(exc)
+    dev=hat.inventory(primary,ROOT)
     dev['tools']={name:bool(native(name,optional=True)) for name in ('hyperstrata-quantize','hyperstrata-inspect','hyperstrata-gpu-probe')}
-    dev['vision_readers']={k:str(v) if v else None for k,v in hyper_vision.available_readers(native('hyperstrata',a.exe,optional=True) or TERMINAL/'engine-hyper'/'hyperstrata',ROOT).items()}
-    dev['server_python']={'executable':sys.executable,'version':sys.version.split()[0]}
+    dev['vision_readers']={k:str(v) if v else None for k,v in hyper_vision.available_readers(primary or TERMINAL/'engine-hyper'/'hyperstrata',ROOT).items()}
+    dev['native_selection_problem']=problem
+    dev['server_python']={'executable':sys.executable,'version':sys.version.split()[0],
+                          'modules':{name:find_spec(name) is not None for name in ('jinja2','regex','tokenizers')}}
     if a.json:dump(dev)
     else:
         print(f"CPU: {dev['cpu']['name']} | physical cores: {dev['cpu']['physical_cores']} | logical: {dev['cpu']['logical']} | available to process: {dev['cpu']['available_logical']}")
         r=dev['ram'];print('RAM:',r['total_bytes'],'bytes total;',r['available_bytes'],'bytes available')
         for d in dev['nvidia']['devices']:print(f"NVIDIA {d['index']}: {d['name']}, driver {d['driver']}, {d['vram_bytes']} bytes VRAM, SM {d['compute_capability']}")
         if dev['nvidia']['status']=='unavailable':print('NVIDIA: unavailable:',dev['nvidia']['reason'])
-        print('Native engine:',dev['native']['sha256'] or 'not built/found');print('Native helpers:',dev['tools']);print('Vision readers:',dev['vision_readers'])
+        print('Native engine:',dev['native']['sha256'] or problem or 'no usable receipt');
+        print('Server Python:',sys.executable,'|',', '.join(k+(' present' if ok else ' missing') for k,ok in dev['server_python']['modules'].items()));print('Native helpers:',dev['tools']);print('Vision readers:',dev['vision_readers'])
     return 0
 def autotune(a):
     host=hat.inventory(native('hyperstrata',a.exe,optional=True),ROOT)
@@ -338,6 +347,28 @@ def child(cmd,cwd,env,log_to_stderr=False):
         finally:
             if os.name=='nt':winjob.terminate()  # only this wrapper's job
 def run_server(a):
+    # Preserve the old lifecycle for API clients. A web measurement is an explicit
+    # service-owner handoff, never a 2nd GPU child under the running model.
+    from hyper_tune_handoff import Maintenance
+    previous=None
+    try:
+        while True:
+            current=Maintenance()
+            try:
+                result=_run_server_once(a,current)
+                if not current.request:return result
+                if previous:previous.close()
+                previous=current
+                current.execute(ROOT)
+                a.port=int(current.return_url.split(':')[-1].strip('/'))
+                a.open_console=False;a.lazy=True  # user explicitly unloaded before tuning; do not reload on resume
+                print('Restoring previous API on '+current.return_url,flush=True)
+            finally:
+                if previous is not current:current.close()
+    finally:
+        if previous:previous.close()
+
+def _run_server_once(a,maintenance):
     from importlib.util import find_spec
     missing=[name for name in ('jinja2','regex') if find_spec(name) is None]
     if missing:
@@ -359,6 +390,7 @@ def run_server(a):
             stack.enter_context(owner_lease(default_state()/'launch.lock'))
         tmp=private_dir(Path(name))
         source_digest=None
+        handpicked=None
         if qualified:
             if not a.config or a.model:
                 raise ValueError('qualified launch needs one explicit --config and no positional model')
@@ -368,6 +400,17 @@ def run_server(a):
             source_digest=hashlib.sha256(source_bytes).hexdigest()
         else:
             src,base,id_=choose(a,tmp)
+            # Never apply a selection on top of a user override, a differently
+            # quantized model, a different binary, or a separately qualified policy.
+            if (a.config and a.policy=='balanced' and not a.tune_profile and not a.also_config and
+                not a.context and not a.tokenizer and not a.fast_host and not a.qualification and
+                not a.native_qualification and not a.state_mode and not getattr(a,'short_benchmark',False)):
+                from hyper_intelligence import selected_config
+                picked=selected_config(ROOT,default_state(),Path(a.config),exe=exe,include_source=True)
+                if picked:
+                    handpicked,src=picked;base=Path(handpicked).parent
+                    print('Using explicitly selected measured strategy '+Path(handpicked).stem+
+                          ' (local native evidence, not a 400/10000 qualification).',file=sys.stderr)
             if getattr(a,'tune_profile',None) and getattr(a,'_origin_config',None):
                 from hyper_setup import plan_model
                 from hyper_loader import inspect_model
@@ -380,7 +423,7 @@ def run_server(a):
         if getattr(a,'tokenizer',None):
             if qualified:raise ValueError('--tokenizer override invalidates qualification')
             src={**src,'tokenizer':str(native_tokenizer(a.tokenizer))}
-        cfg=managed(src,base,tmp,exe,id_,state_mode=state_mode(src),stack=stack)
+        cfg=managed(src,base,tmp,exe,id_,state_mode=('isolated' if handpicked else state_mode(src)),stack=stack)
         executable_build_info(exe,lib_dirs=[resolve(d,Path(cfg['cwd'])) for d in (cfg.get('lib_dirs') or [])])
         if getattr(a,'no_console',False):cfg['console_enabled']=False
         if getattr(a,'lazy',False):cfg['lazy_load']=True
@@ -398,7 +441,10 @@ def run_server(a):
         if a.policy in ('maximum-performance','perf400') and any(v is not None for v in (a.mmproj,a.vision_mode,a.vision_tokens,a.vision_threads,a.vision_exe)):
             raise ValueError('vision override invalidates qualification')
         hyper_vision.configure(cfg,ROOT,mmproj=a.mmproj,mode=a.vision_mode,tokens=a.vision_tokens,threads=a.vision_threads,explicit_reader=a.vision_exe)
-        apply_policy(a,cfg,source_digest=source_digest)
+        if handpicked:
+            import copy
+            measured=copy.copy(a);measured.policy='custom';apply_policy(measured,cfg)
+        else:apply_policy(a,cfg,source_digest=source_digest)
         cf=tmp/'strata-active.json';cf.write_text(json.dumps(cfg),encoding='utf-8')
         used_names={cfg['model_name']}
         for index,path in enumerate(a.also_config or []):
@@ -426,6 +472,20 @@ def run_server(a):
         if qualified or getattr(a,'_origin_config',None):
             env['HYPERSTRATA_ORIGIN_CONFIG']=str(Path(a.config).resolve() if qualified else a._origin_config)
         elif getattr(a,'_origin_model',None):env['HYPERSTRATA_ORIGIN_MODEL']=str(a._origin_model)
+        for var in ('HYPERSTRATA_TUNE_REQUEST','HYPERSTRATA_TUNE_URL','HYPERSTRATA_TUNE_EXE','HYPERSTRATA_ACTIVE_STRATEGY'):
+            env.pop(var,None)
+        if handpicked:env['HYPERSTRATA_ACTIVE_STRATEGY']=Path(handpicked).stem
+        if (a.cmd=='serve' and not a.no_console and not a.allow_concurrent and not qualified and
+            env.get('HYPERSTRATA_ORIGIN_CONFIG') and cfg.get('console_enabled',True)):
+            from strata_control.retired import gguf_arch
+            declared=src.get('arch') or gguf_arch(model_path(src,base))
+            try:
+                receipt=exe.parent/'BUILD.json'
+                compiled=read(receipt).get('backend') if receipt.is_file() and receipt.stat().st_size<=512*1024 else None
+            except (OSError,ValueError,TypeError):compiled=None
+            if (declared=='nemochonk' and (compiled or src.get('backend'))=='cuda' and
+                cfg.get('parallel',1)==1 and not a.also_config and not a.tune_profile and not a.context and a.policy=='balanced'):
+                maintenance.arm(tmp,env['HYPERSTRATA_ORIGIN_CONFIG'],env,exe)
         if getattr(a,'fast_host',False):
             env.update(STRATA_FAST_BPE='1',STRATA_FAST_STREAM='1',STRATA_FAST_SSE_BATCH='1')
         elif os.name=='nt':
@@ -453,9 +513,11 @@ def run_server(a):
             print('HyperStrata READY '+baseurl,file=sys.stderr if a.cmd=='run' else sys.stdout,flush=True)
             if r.get('model_state')=='unloaded':print('HyperStrata API is ready; model is unloaded. First request or explicit Load starts the model.',file=sys.stderr,flush=True)
             if a.cmd=='serve':
-                with cli_state.control_record(default_state(),bound,cfg['model_name'],proc,console=cfg.get('console_enabled',True)):
+                with cli_state.control_record(default_state(),bound,cfg['model_name'],proc,console=cfg.get('console_enabled',True),maintenance=maintenance if maintenance.http else None):
                     if getattr(a,'open_console',False):cli_state.open_console(bound)
-                    return proc.wait()
+                    rc=proc.wait()
+                    if maintenance.http:maintenance.take(bound)
+                    return rc
             key=env['STRATA_API_KEY']
             if a.prompt is None:
                 if a.image:raise ValueError('--image requires --prompt')
@@ -502,6 +564,8 @@ def positive(s):
     return v
 def parser():
     p=argparse.ArgumentParser(description='HyperStrata · local inference with your model, offline.', epilog='Quick start: hyperstrata setup, then hyperstrata run MODEL.gguf. No arguments: choose interactively. Use help COMMAND for examples.');p.add_argument('-V','--version',action='version',version='HyperStrata '+(ROOT/'HYPERSTRATA_VERSION').read_text(encoding='ascii').strip());sub=p.add_subparsers(dest='cmd',required=True)
+    from hyper_intelligence import add_parser as add_tune_parser
+    add_tune_parser(sub)
     def subcmd(name,desc):
         q=sub.add_parser(name,help=desc,description=desc);return q
     def exe(q):q.add_argument('--exe',type=Path,help='explicit path to the freshly built hyperstrata native executable')
@@ -643,7 +707,7 @@ def quick_dispatch(a,ap,actual):
         else:
             c=report['cpu'];r=report['ram'];n=report['native']
             print(f"HyperStrata {n['product_version']} | {report['os']} | CPU: {c.get('model') or c.get('architecture')} ({c.get('available_logical')} logical cores available)")
-            print(f"Free RAM: {r.get('available_mib','unknown')} MiB | Native runtime: "+('present' if n['selected'] else 'CUDA/primary engine not built; see doctor'))
+            print(f"Free RAM: {r.get('available_mib','unknown')} MiB | Native runtime: "+('present' if n['selected'] else 'no usable CUDA/primary build selected; doctor reports missing vs stale receipt'))
             if report.get('backends',{}).get('cpu_dense_worker_present'):print('CPU dense text worker: present')
             for g in report['gpus']:print(f"GPU: {g['name']} | SM {g['sm']} | {g['free_mib']} MiB free | driver {g['driver']}")
             if report['model_dirs']:print('Model folders:',', '.join(report['model_dirs']))
@@ -746,6 +810,9 @@ def main(argv=None):
         actual=interactive_argv()
     if actual and actual[0]=='help':actual=[*actual[1:],'--help']
     a=ap.parse_args(actual)
+    if a.cmd=='tune':
+        from hyper_intelligence import dispatch
+        return dispatch(a,ROOT,default_state())
     dispatched=quick_dispatch(a,ap,actual)
     if dispatched is not None:return dispatched
     if a.cmd in ('connect','client'):
